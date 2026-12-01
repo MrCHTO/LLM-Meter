@@ -37,7 +37,7 @@ export function useColumnWidths(
         widths: defaults.map((w, i) => (locked.includes(i) ? (w as ColWidth) : ('auto' as ColWidth)))
       }
   )
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+  const [menu, setMenu] = useState<{ x: number; y: number; table: HTMLTableElement } | null>(null)
 
   useEffect(() => {
     if (!menu) return
@@ -125,6 +125,33 @@ export function useColumnWidths(
     })
   }
 
+  /** 按当前页每列最长内容定格整表宽度：克隆到屏外自然排布后测量，锁列保持原宽 */
+  const fitContent = (table: HTMLTableElement): void => {
+    const ghost = table.cloneNode(true) as HTMLTableElement
+    ghost.classList.remove('col-fixed')
+    ghost.querySelector('colgroup')?.remove()
+    ghost.style.cssText = 'position: fixed; left: -99999px; top: 0; width: auto; table-layout: auto'
+    ghost.querySelectorAll('th, td').forEach((cell) => {
+      const el = cell as HTMLElement
+      el.style.maxWidth = 'none'
+      el.style.overflow = 'visible'
+    })
+    document.body.appendChild(ghost)
+    const heads = Array.from(ghost.querySelectorAll('thead th'))
+    const rows = Array.from(ghost.querySelectorAll('tbody tr'))
+    const widths: ColWidth[] = heads.map((th, index) => {
+      if (locked.includes(index)) return defaults[index] ?? 28
+      let need = th.getBoundingClientRect().width
+      for (const row of rows) {
+        const cell = (row as HTMLTableRowElement).cells[index]
+        if (cell) need = Math.max(need, cell.getBoundingClientRect().width)
+      }
+      return clampWidth(Math.ceil(need))
+    })
+    ghost.remove()
+    setState({ auto: false, widths })
+  }
+
   return {
     fixed: !state.auto,
     colgroup: state.auto ? null : (
@@ -158,25 +185,36 @@ export function useColumnWidths(
         className="ctxmenu"
         style={{
           left: Math.min(menu.x, window.innerWidth - 150),
-          top: Math.min(menu.y, window.innerHeight - 50)
+          top: Math.min(menu.y, window.innerHeight - 90)
         }}
         onClick={(e) => e.stopPropagation()}
       >
+        <button
+          onClick={() => {
+            const table = menu.table
+            setMenu(null)
+            fitContent(table)
+          }}
+        >
+          自适应列宽
+        </button>
         <button
           onClick={() => {
             setMenu(null)
             resetAll()
           }}
         >
-          自动适应列宽
+          恢复自动列宽
         </button>
       </div>
     ) : null,
     tableProps: {
       onContextMenu: (e: MouseEvent) => {
         if (!(e.target as HTMLElement).closest('thead')) return
+        const table = (e.target as HTMLElement).closest('table')
+        if (!table) return
         e.preventDefault()
-        setMenu({ x: e.clientX, y: e.clientY })
+        setMenu({ x: e.clientX, y: e.clientY, table })
       }
     }
   }

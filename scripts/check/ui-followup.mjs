@@ -345,7 +345,7 @@ try {
     (await s.eval("document.querySelectorAll('.tbl-access thead .col-resize').length")) ===
       (await s.eval("document.querySelectorAll('.tbl-access thead th').length")) - 1
   )
-  // 所有列表的表头右键都能打开「自动适应列宽」
+  // 所有列表的表头右键都能打开列宽菜单：自适应按内容定格，恢复自动退回自动布局
   for (let i = 0; i < 6; i++) {
     await s.eval(
       "document.querySelector('.tbl-access thead .col-resize')?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowRight' }))"
@@ -358,15 +358,30 @@ try {
   )
   await sleep(300)
   check(
-    '接入表右键有自动适应列宽',
+    '接入表右键有列宽菜单',
     (await s.eval("[...document.querySelectorAll('.ctxmenu button')].map((b) => b.innerText).join(',')")) ===
-      '自动适应列宽'
+      '自适应列宽,恢复自动列宽'
   )
   await s.shot('col-menu.png')
-  await s.eval("[...document.querySelectorAll('.ctxmenu button')].find((b) => b.innerText === '自动适应列宽')?.click()")
+  await s.eval("[...document.querySelectorAll('.ctxmenu button')].find((b) => b.innerText === '自适应列宽')?.click()")
+  await sleep(400)
+  const fitInfo = await s.eval(
+    "JSON.stringify({ layout: getComputedStyle(document.querySelector('.tbl-access')).tableLayout, bad: [...document.querySelectorAll('.tbl-access tbody td')].filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => [c.className, c.scrollWidth, c.clientWidth]), widths: [...document.querySelectorAll('.tbl-access thead th')].map((c) => Math.round(c.getBoundingClientRect().width)) })"
+  )
+  check(
+    '接入表自适应按内容定格不溢出',
+    (await s.eval("getComputedStyle(document.querySelector('.tbl-access')).tableLayout")) === 'fixed' &&
+      (await s.eval("[...document.querySelectorAll('.tbl-access tbody td')].every((c) => c.scrollWidth <= c.clientWidth + 1)")),
+    fitInfo
+  )
+  await s.eval(
+    "document.querySelector('.tbl-access thead th')?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }))"
+  )
+  await sleep(300)
+  await s.eval("[...document.querySelectorAll('.ctxmenu button')].find((b) => b.innerText === '恢复自动列宽')?.click()")
   await sleep(300)
   check(
-    '接入表可自动适应列宽',
+    '接入表恢复自动列宽退回自动布局',
     (await s.eval("getComputedStyle(document.querySelector('.tbl-access')).tableLayout")) === 'auto'
   )
   check(

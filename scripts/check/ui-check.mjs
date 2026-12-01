@@ -467,19 +467,29 @@ try {
       (await s.eval("getComputedStyle(document.querySelector('thead').closest('table')).tableLayout")) === 'auto',
     `${widthBefore} -> ${widthRestored}`
   )
-  // 拖过之后右键表头，菜单里点「自动适应列宽」恢复整表自动；记录不写本地存储
+  // 拖过之后右键表头：自适应按最长内容定格，恢复自动退回自动布局；记录不写本地存储
   await dragCol(70)
   await s.eval("document.querySelector('thead th').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }))")
   await sleep(300)
   check(
-    '右键表头弹出自动适应菜单',
+    '右键表头弹出列宽菜单',
     (await s.eval("[...document.querySelectorAll('.ctxmenu button')].map((b) => b.innerText).join(',')")) ===
-      '自动适应列宽'
+      '自适应列宽,恢复自动列宽'
   )
-  await s.eval("[...document.querySelectorAll('.ctxmenu button')].find((b) => b.innerText === '自动适应列宽')?.click()")
+  await s.eval("[...document.querySelectorAll('.ctxmenu button')].find((b) => b.innerText === '自适应列宽')?.click()")
+  await sleep(400)
+  check(
+    '自适应列宽按内容定格且不溢出',
+    (await s.eval("getComputedStyle(document.querySelector('thead').closest('table')).tableLayout")) === 'fixed' &&
+      (await s.eval("[...document.querySelectorAll('.tbl tbody td')].every((c) => c.scrollWidth <= c.clientWidth + 1)")) &&
+      (await s.eval("[...document.querySelectorAll('.tbl tbody td')].every((c) => c.getBoundingClientRect().width <= 640)"))
+  )
+  await s.eval("document.querySelector('thead th').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }))")
+  await sleep(300)
+  await s.eval("[...document.querySelectorAll('.ctxmenu button')].find((b) => b.innerText === '恢复自动列宽')?.click()")
   await sleep(300)
   check(
-    '自动适应列宽恢复整表自动',
+    '恢复自动列宽退回自动布局',
     (await s.eval("getComputedStyle(document.querySelector('thead').closest('table')).tableLayout")) === 'auto' &&
       (await s.eval("[...Object.keys(localStorage)].filter((k) => k.startsWith('cols:')).length")) === 0
   )
