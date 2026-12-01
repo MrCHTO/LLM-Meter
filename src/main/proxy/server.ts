@@ -208,6 +208,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
 
   if (pathname === '/healthz') {
     json(res, 200, { ok: true, uptime: process.uptime() })
+    return
   }
 
   const auth = token.fromHeaders(req.headers)
