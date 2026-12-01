@@ -5,12 +5,13 @@ import { fmtMoney, fmtMs, fmtTokens } from '../../shared/format'
 import { fmtClock } from '../../shared/date'
 import { useColumnWidths } from '../columns'
 import { useStoredState } from '../lib/useStoredState'
+import { TaskLogs } from './TaskLogs'
 
 interface Props {
   initialModelId?: string | null
 }
 
-type Kind = 'request' | 'app'
+type Kind = 'request' | 'app' | 'task'
 type Preset = '1h' | '24h' | '7d' | 'custom'
 
 const PAGE_SIZE = 100
@@ -132,6 +133,9 @@ export function Logs({ initialModelId }: Props): JSX.Element {
             <button role="tab" className="tab" aria-selected={kind === 'app'} onClick={() => switchKind('app')}>
               运行日志
             </button>
+            <button role="tab" className="tab" aria-selected={kind === 'task'} onClick={() => switchKind('task')}>
+              任务日志
+            </button>
           </div>
           <div className="row" style={{ gap: 8 }}>
             {kind === 'app' ? (
@@ -146,12 +150,18 @@ export function Logs({ initialModelId }: Props): JSX.Element {
                 立即校准
               </button>
             ) : null}
-            <button className="btn" disabled={loading} onClick={() => void load()}>
-              刷新
-            </button>
+            {kind === 'task' ? null : (
+              <button className="btn" disabled={loading} onClick={() => void load()}>
+                刷新
+              </button>
+            )}
           </div>
         </div>
 
+        {kind === 'task' ? (
+          <TaskLogs />
+        ) : (
+          <>
         <div className="row log-filters">
           <label className="field w-sm">
             <select
@@ -374,6 +384,8 @@ export function Logs({ initialModelId }: Props): JSX.Element {
             下一页
           </button>
         </div>
+          </>
+        )}
       </div>
     </div>
   )

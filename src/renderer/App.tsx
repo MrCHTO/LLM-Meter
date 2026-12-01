@@ -6,12 +6,11 @@ import { Logs } from './components/Logs'
 import { Models } from './components/Models'
 import { OverlayView } from './components/Overlay'
 import { ProgressAccess } from './components/ProgressAccess'
-import { TaskHistory } from './components/TaskHistory'
 import { SettingsView } from './components/Settings'
 import { Toasts } from './components/Toasts'
 import { AppProvider, useApp } from './state/AppState'
 
-type Tab = 'dash' | 'analysis' | 'models' | 'access' | 'progress' | 'logs' | 'tasks' | 'overlay' | 'settings'
+type Tab = 'dash' | 'analysis' | 'models' | 'access' | 'progress' | 'logs' | 'overlay' | 'settings'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'dash', label: '仪表盘' },
@@ -20,7 +19,6 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'access', label: '接入' },
   { id: 'progress', label: '进度' },
   { id: 'logs', label: '日志' },
-  { id: 'tasks', label: '任务历史' },
   { id: 'overlay', label: '悬浮窗' },
   { id: 'settings', label: '设置' }
 ]
@@ -86,7 +84,6 @@ function Shell(): JSX.Element {
         {tab === 'access' && <Access />}
         {tab === 'progress' && <ProgressAccess />}
         {tab === 'logs' && <Logs initialModelId={logModel} />}
-        {tab === 'tasks' && <TaskHistory />}
         {tab === 'overlay' && <OverlayView />}
         {tab === 'settings' && <SettingsView />}
       </main>

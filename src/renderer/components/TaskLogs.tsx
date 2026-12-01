@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useApp, useConfig } from '../state/AppState'
+import { useApp } from '../state/AppState'
 import type { LogPage, ZcodeTaskLog, ZcodeTaskQuery } from '../../shared/types'
 import { fmtClock, dayKey } from '../../shared/date'
 import { useColumnWidths } from '../columns'
@@ -61,10 +61,8 @@ function taskSummary(row: ZcodeTaskLog): string {
   return `${done}/${row.todos.length}${now ? ` · ${now.text}` : ''}`
 }
 
-export function TaskHistory(): JSX.Element {
-  const config = useConfig()
+export function TaskLogs(): JSX.Element {
   const { notify } = useApp()
-  const [kind] = useState<'tasks'>('tasks')
   const [preset, setPreset] = useStoredState<Preset>('tasks-preset', '24h')
   const [customFrom, setCustomFrom] = useStoredState('tasks-from', localInput(Date.now() - 86_400_000))
   const [customTo, setCustomTo] = useStoredState('tasks-to', localInput(Date.now()))
@@ -123,9 +121,8 @@ export function TaskHistory(): JSX.Element {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   return (
-    <div className="section">
-      <div className="card">
-        <div className="row log-filters">
+    <>
+      <div className="row log-filters">
           <div className="row nowrap">
             {PRESETS.map((p) => (
               <button
@@ -250,9 +247,6 @@ export function TaskHistory(): JSX.Element {
             </button>
           </div>
         </div>
-      </div>
-      {config ? null : null}
-      {kind === 'tasks' ? null : null}
-    </div>
+    </>
   )
 }
