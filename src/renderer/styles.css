@@ -1780,10 +1780,9 @@ tr.bad-flash.open > td {
 
 .zc-left {
   position: absolute;
-  left: 4px;
-  top: 0;
-  bottom: 0;
-  margin: auto 0;
+  /* 相对内容盒：横向 3 + 边框 1 = 4，纵向同理，环心落在胶囊正中 16px */
+  left: 3px;
+  top: 3px;
   width: 24px;
   height: 24px;
   z-index: 1;
@@ -1851,8 +1850,8 @@ tr.bad-flash.open > td {
 
 .capsule.zc .capsule-dot {
   position: absolute;
-  inset: 0;
-  margin: auto;
+  left: 8px;
+  top: 8px;
   width: 8px;
   height: 8px;
   z-index: 1;
