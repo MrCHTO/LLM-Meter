@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useApp } from '../state/AppState'
+import { useApp, useConfig } from '../state/AppState'
 import type { StatsGranularity, StatsGroup, StatsMetric, StatsSeries } from '../../shared/types'
 import { fmtMoney, fmtTokens } from '../../shared/format'
 import { dayKey, dayStart } from '../../shared/date'
@@ -49,6 +49,9 @@ const DAY_MS = 86_400_000
 
 export function Analysis(): JSX.Element {
   const { notify } = useApp()
+  const config = useConfig()
+  // 统计接口按历史 model_id 分组，已删除的模型也能查到；分析页只展示仍存在的模型
+  const liveModels = useMemo(() => new Set(config.models.map((m) => m.id)), [config.models])
   const [preset, setPreset] = useStoredState<Preset>('analysis-preset', '24h')
   const [customFrom, setCustomFrom] = useStoredState('analysis-from', '')
   const [customTo, setCustomTo] = useStoredState('analysis-to', '')
@@ -107,8 +110,13 @@ export function Analysis(): JSX.Element {
       try {
         const q = { from: r.from, to: r.to, source: 'proxy' as const }
         const s = await window.api.statsSeries({ ...q, granularity: granularityOf(r.to - r.from), metric, groupBy })
-        if (s.ok && s.data) setSeries(s.data)
-        else if (!silent) notify(s.error ?? '查询失败')
+        if (s.ok && s.data) {
+          setSeries(
+            groupBy === 'model'
+              ? { ...s.data, series: s.data.series.filter((x) => liveModels.has(x.key)) }
+              : s.data
+          )
+        } else if (!silent) notify(s.error ?? '查询失败')
       } catch (err) {
         if (!silent) notify(err instanceof Error ? err.message : '查询失败')
       } finally {
@@ -116,7 +124,7 @@ export function Analysis(): JSX.Element {
         if (!silent) setBusy(false)
       }
     },
-    [preset, customFrom, customTo, metric, groupBy, notify]
+    [preset, customFrom, customTo, metric, groupBy, liveModels, notify]
   )
 
   useEffect(() => {
@@ -147,11 +155,14 @@ export function Analysis(): JSX.Element {
     const map = new Map<string, number>()
     res.data.buckets.forEach((bucket, i) => {
       let sum = 0
-      for (const s of res.data?.series ?? []) sum += s.points[i] ?? 0
+      for (const s of res.data?.series ?? []) {
+        if (!liveModels.has(s.key)) continue
+        sum += s.points[i] ?? 0
+      }
       map.set(dayKey(bucket), sum)
     })
     setActivity(map)
-  }, [])
+  }, [liveModels])
 
   const loadUsage = useCallback(async (): Promise<void> => {
     const seq = ++usageSeq.current
@@ -162,6 +173,7 @@ export function Analysis(): JSX.Element {
     if (!totals.ok || !totals.data) return
     setUsage(
       totals.data
+        .filter((r) => liveModels.has(r.key))
         .map((r) => ({ key: r.key, label: r.label, tokens: r.total }))
         .filter((r) => r.tokens > 0)
         .sort((a, b) => b.tokens - a.tokens)
@@ -175,8 +187,8 @@ export function Analysis(): JSX.Element {
       groupBy: 'model'
     })
     if (seq !== usageSeq.current) return
-    if (res.ok && res.data) setTrend(res.data)
-  }, [usageRange])
+    if (res.ok && res.data) setTrend({ ...res.data, series: res.data.series.filter((s) => liveModels.has(s.key)) })
+  }, [usageRange, liveModels])
 
   useEffect(() => {
     void loadActivity()
@@ -214,12 +226,13 @@ export function Analysis(): JSX.Element {
 
   const trendSeries: TrendSeries[] = useMemo(() => {
     if (!trend) return []
-    const byKey = new Map(trend.series.map((s) => [s.key, s]))
+    const kept = trend.series.filter((s) => liveModels.has(s.key))
+    const byKey = new Map(kept.map((s) => [s.key, s]))
     const ordered = usage.flatMap((u) => {
       const s = byKey.get(u.key)
       return s ? [{ ...s, label: u.label }] : []
     })
-    const extra = trend.series.filter((s) => !usage.some((u) => u.key === s.key))
+    const extra = kept.filter((s) => !usage.some((u) => u.key === s.key))
     return [...ordered, ...extra].map((s, i) => ({
       key: s.key,
       label: s.label,
@@ -227,7 +240,7 @@ export function Analysis(): JSX.Element {
       color: colorOf.get(s.key) ?? (COLORS[i % COLORS.length] as string),
       hidden: trendHidden[s.key] === true
     }))
-  }, [trend, usage, colorOf, trendHidden])
+  }, [trend, usage, colorOf, trendHidden, liveModels])
 
   useEffect(() => {
     if (!menu) return
@@ -247,14 +260,16 @@ export function Analysis(): JSX.Element {
 
   const items: SeriesItem[] = useMemo(
     () =>
-      (series?.series ?? []).map((s, i) => ({
-        key: s.key,
-        label: s.label,
-        points: s.points,
-        color: COLORS[i % COLORS.length] as string,
-        hidden: hidden[s.key] === true
-      })),
-    [series, hidden]
+      (series?.series ?? [])
+        .filter((s) => groupBy !== 'model' || liveModels.has(s.key))
+        .map((s, i) => ({
+          key: s.key,
+          label: s.label,
+          points: s.points,
+          color: COLORS[i % COLORS.length] as string,
+          hidden: hidden[s.key] === true
+        })),
+    [series, groupBy, hidden, liveModels]
   )
 
   const exportCsv = async (): Promise<void> => {
