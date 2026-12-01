@@ -112,9 +112,7 @@ export function Analysis(): JSX.Element {
         const s = await window.api.statsSeries({ ...q, granularity: granularityOf(r.to - r.from), metric, groupBy })
         if (s.ok && s.data) {
           setSeries(
-            groupBy === 'model'
-              ? { ...s.data, series: s.data.series.filter((x) => liveModels.has(x.key)) }
-              : s.data
+            groupBy === 'model' ? { ...s.data, series: s.data.series.filter((x) => liveModels.has(x.key)) } : s.data
           )
         } else if (!silent) notify(s.error ?? '查询失败')
       } catch (err) {

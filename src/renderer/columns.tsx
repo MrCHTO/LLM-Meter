@@ -130,7 +130,10 @@ export function useColumnWidths(
     colgroup: state.auto ? null : (
       <colgroup>
         {state.widths.map((w, i) => (
-          <col key={i} style={locked.includes(i) ? { width: defaults[i] ?? 28 } : w === 'auto' ? undefined : { width: w }} />
+          <col
+            key={i}
+            style={locked.includes(i) ? { width: defaults[i] ?? 28 } : w === 'auto' ? undefined : { width: w }}
+          />
         ))}
       </colgroup>
     ),
