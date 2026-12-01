@@ -38,8 +38,8 @@ export function create(): BrowserWindow {
   const created = new BrowserWindow({
     width: 1180,
     height: 820,
-    minWidth: 940,
-    minHeight: 640,
+    minWidth: 800,
+    minHeight: 800,
     show: false,
     autoHideMenuBar: true,
     backgroundColor: backgroundColor(),
