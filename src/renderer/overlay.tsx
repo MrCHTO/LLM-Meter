@@ -6,10 +6,11 @@ import { OVERLAY_EFFECT_PAD } from '../shared/overlay'
 import { fmtMoney } from '../shared/format'
 import './styles.css'
 
-/** 环几何：外沿 16px = 胶囊半高，线宽 5px（剩余 11px 内沿） */
-const RING_R = 13.5
-const RING_W = 5
-const RING_SIZE = RING_R * 2 + RING_W
+/** 环几何：外径 24、内嵌居中于左帽圆心（16px），点 8px；收圆目标宽度仍取胶囊高度 */
+const RING_R = 10.25
+const RING_W = 3.5
+const RING_BOX = RING_R * 2 + RING_W
+const RING_SIZE = 32
 
 const later = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 const played = (a: Animation): Promise<void> => new Promise((r) => (a.onfinish = () => r()))
@@ -25,11 +26,11 @@ function Ring(props: { todos: ZcodeTodo[]; doneAll: boolean; onPick: () => void 
   const seg = total > 0 ? 100 / total - gap : 0
   const dash = (n: number): string =>
     total === 0 ? '100 100' : n > 0 ? `${Array(n).fill(`${seg} ${gap}`).join(' ')} 0 100` : '0 100'
-  const c = RING_SIZE / 2
+  const c = RING_BOX / 2
 
   return (
     <span className="zc-ring" title="点击切换用量 / 任务视图" data-pick="ring">
-      <svg viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`} className={doneAll ? 'all-done' : undefined}>
+      <svg viewBox={`0 0 ${RING_BOX} ${RING_BOX}`} className={doneAll ? 'all-done' : undefined}>
         <circle className="zc-seg-bg" cx={c} cy={c} r={RING_R} strokeWidth={RING_W} pathLength={100} strokeDasharray={dash(total)} />
         {done > 0 ? (
           <circle className="zc-seg-done" cx={c} cy={c} r={RING_R} strokeWidth={RING_W} pathLength={100} strokeDasharray={dash(done)} />
@@ -189,8 +190,9 @@ function Capsule(): JSX.Element {
   const currentTodo = todos.find((t) => t.status === 'now') ?? todos[todos.length - 1]
   const taskText = todos.length === 0 ? '暂无任务' : doneAll ? '全部完成' : (currentTodo?.text ?? '暂无任务')
 
-  // 供应商、模型、费用全关时用量视图没有内容，收成圆（任务视图不受影响）
-  const compact = view === 'usage' && !showProvider && !showModel && !showCost
+  // 供应商、模型、费用全关时只留速率；速率也停了（5 分钟无流量）才收成圆，任务视图不受影响
+  const compact =
+    view === 'usage' && !showProvider && !showModel && !showCost && rateNow === null && rateLast === null
 
   /** 收圆 → 圆心换视图 → 展开；宽度动画由 ResizeObserver 带窗口跟 */
   const swapView = async (): Promise<void> => {

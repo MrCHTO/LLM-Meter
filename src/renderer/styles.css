@@ -1757,14 +1757,14 @@ tr.bad-flash.open > td {
 
 /* ===================== ZCode 任务环（胶囊） ===================== */
 /*
- * 环外沿就是胶囊左端轮廓：胶囊本身去边框，右侧用 U 形描边从环右缘起笔。
- * 环底与描边同色，只有进度段点亮；环心是探活点。
+ * 环内嵌在左帽圆心，胶囊用全圈描边；环底与描边同色，只有进度段点亮。
+ * 环心是探活点；三项显示全关且无流量时整段收起成圆。
  */
 
 .capsule.zc {
   gap: 7px;
-  padding: 0 12px 0 0;
-  border: 0;
+  /* 环绝对定位在左帽圆心（4 + 12 = 16px），正文从环后 7px 起 */
+  padding: 0 12px 0 35px;
   /* 不随窗口初始宽度压瘪，撑开后再由 ResizeObserver 扩窗 */
   width: max-content;
 }
@@ -1773,34 +1773,18 @@ tr.bad-flash.open > td {
   width: auto;
 }
 
-.capsule.zc::after {
-  content: '';
-  position: absolute;
-  left: 16px;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  border: 1px solid #3a3a3a;
-  border-left: 0;
-  border-radius: 0 999px 999px 0;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.capsule.zc.theme-light::after {
-  border-color: #dbe1e9;
-}
-
 .layer-2f, /* 占位保证顺序 */
 .capsule.zc.swapping {
   overflow: hidden;
 }
 
 .zc-left {
-  position: relative;
-  flex: none;
-  width: 32px;
-  height: 32px;
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 24px;
+  height: 24px;
   z-index: 1;
 }
 
@@ -1868,8 +1852,8 @@ tr.bad-flash.open > td {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   transform: translate(-50%, -50%);
   z-index: 1;
   pointer-events: none;
@@ -1901,7 +1885,9 @@ tr.bad-flash.open > td {
 
 /* 用量视图无可显示字段时收成圆：宽度等于高度，右侧留白归零 */
 .capsule.zc.compact {
-  padding-right: 0;
+  /* 宽度等于高度才是圆；环绝对定位，圆心不随形态变化 */
+  width: 32px;
+  padding: 0;
 }
 
 .capsule.zc.compact .zc-usage {
