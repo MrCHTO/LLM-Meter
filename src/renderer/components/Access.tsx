@@ -175,7 +175,7 @@ export function Access(): JSX.Element {
             <tr>
               <th>备注{tokenCols.resizer(0)}</th>
               <th>Token{tokenCols.resizer(1)}</th>
-              <th>创建时间{tokenCols.resizer(2)}</th>
+              <th>创建时间</th>
             </tr>
           </thead>
           <tbody>

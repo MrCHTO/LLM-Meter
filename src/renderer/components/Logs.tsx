@@ -314,7 +314,7 @@ export function Logs({ initialModelId }: Props): JSX.Element {
                     <th>输出{requestCols.resizer(8)}</th>
                     <th>TTFT{requestCols.resizer(9)}</th>
                     <th>tok/s{requestCols.resizer(10)}</th>
-                    <th>成本{requestCols.resizer(11)}</th>
+                    <th>成本</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -343,14 +343,17 @@ export function Logs({ initialModelId }: Props): JSX.Element {
                 </tbody>
               </table>
             ) : (
-              <table className={`tbl tbl-flush tbl-log${appCols.fixed ? ' col-fixed' : ''}`} {...appCols.tableProps}>
+              <table
+                className={`tbl tbl-flush tbl-log tbl-app${appCols.fixed ? ' col-fixed' : ''}`}
+                {...appCols.tableProps}
+              >
                 {appCols.colgroup}
                 <thead>
                   <tr>
                     <th>时间{appCols.resizer(0)}</th>
                     <th>级别{appCols.resizer(1)}</th>
                     <th>范围{appCols.resizer(2)}</th>
-                    <th>内容{appCols.resizer(3)}</th>
+                    <th>内容</th>
                   </tr>
                 </thead>
                 <tbody>

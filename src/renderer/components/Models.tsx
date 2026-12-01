@@ -24,7 +24,7 @@ export function Models(): JSX.Element {
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
   const [pmenu, setPmenu] = useState<{ id: string; x: number; y: number } | null>(null)
   const [dragId, setDragId] = useState<string | null>(null)
-  const cols = useColumnWidths('models', [210, 130, 70, 70, 70, 85, 85, 85, 85, 80])
+  const cols = useColumnWidths('models', [210, 130, 70, 70, 70, 85, 85, 85, 85, 80, 28], [10])
   const providerCols = useColumnWidths('providers', [150, 220, 110, 140, 80])
   const { ask, confirmProps } = useConfirm()
 
@@ -249,7 +249,7 @@ export function Models(): JSX.Element {
                 <th>Base URL{providerCols.resizer(1)}</th>
                 <th className="c-left">协议{providerCols.resizer(2)}</th>
                 <th className="c-left">Key{providerCols.resizer(3)}</th>
-                <th className="c-center">状态{providerCols.resizer(4)}</th>
+                <th className="c-center">状态</th>
               </tr>
             </thead>
             <tbody>
@@ -319,7 +319,8 @@ export function Models(): JSX.Element {
                 <th title="每百万 token 单价">输出价格{cols.resizer(6)}</th>
                 <th title="每百万 token 单价">缓存读取{cols.resizer(7)}</th>
                 <th title="每百万 token 单价">缓存输入{cols.resizer(8)}</th>
-                <th className="c-center th-drag-pad">状态{cols.resizer(9)}</th>
+                <th className="c-center">状态{cols.resizer(9)}</th>
+                <th className="c-drag" aria-label="拖动排序" />
               </tr>
             </thead>
             <tbody>
@@ -387,8 +388,10 @@ export function Models(): JSX.Element {
                           else await onChanged()
                         }}
                       />
+                    </td>
+                    <td className="c-drag">
                       <span
-                        className="grip row-grip"
+                        className="grip"
                         draggable
                         title="拖动排序"
                         onDragStart={(e) => {

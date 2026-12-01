@@ -189,7 +189,7 @@ export function TaskLogs(): JSX.Element {
       {result && result.rows.length === 0 ? <div className="empty">没有符合条件的任务记录</div> : null}
 
       {result && result.rows.length > 0 ? (
-        <table className={`tbl tbl-flush tbl-log mt${cols.fixed ? ' col-fixed' : ''}`} {...cols.tableProps}>
+        <table className={`tbl tbl-flush tbl-log tbl-task mt${cols.fixed ? ' col-fixed' : ''}`} {...cols.tableProps}>
           {cols.colgroup}
           <thead>
             <tr>
@@ -198,7 +198,7 @@ export function TaskLogs(): JSX.Element {
               <th>会话{cols.resizer(2)}</th>
               <th>事件{cols.resizer(3)}</th>
               <th>状态{cols.resizer(4)}</th>
-              <th>任务{cols.resizer(5)}</th>
+              <th>任务</th>
             </tr>
           </thead>
           <tbody>
@@ -215,7 +215,7 @@ export function TaskLogs(): JSX.Element {
                     {STATE_LABEL[row.state] ?? row.state}
                   </span>
                 </td>
-                <td className="selectable" title={taskSummary(row)}>
+                <td className="task-cell selectable" title={taskSummary(row)}>
                   {taskSummary(row)}
                 </td>
               </tr>

@@ -106,7 +106,7 @@ export function ProgressAccess(): JSX.Element {
               <th>备注{cols.resizer(0)}</th>
               <th>Token{cols.resizer(1)}</th>
               <th>命令{cols.resizer(2)}</th>
-              <th>创建时间{cols.resizer(3)}</th>
+              <th>创建时间</th>
             </tr>
           </thead>
           <tbody>

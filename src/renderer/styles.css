@@ -577,7 +577,7 @@ thead th:has(.col-resize) {
   width: 14px;
   height: 100%;
   cursor: col-resize;
-  z-index: 2;
+  z-index: 4;
   outline: none;
 }
 
@@ -642,6 +642,27 @@ tbody td {
 
 tbody tr:hover {
   background: var(--hover);
+}
+
+/* 每个表格的最后一列固定贴住卡片右缘，横向滚动时不随表移动 */
+.card table th:last-child,
+.card table td:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--panel);
+}
+
+.card table thead th:last-child {
+  z-index: 3;
+}
+
+.card table tbody tr:hover > td:last-child {
+  background: var(--hover);
+}
+
+.card table tr.dragging > td:last-child {
+  background: var(--panel-2);
 }
 
 .cell-model {
@@ -1342,25 +1363,14 @@ tr[draggable='true'] {
 }
 
 .c-drag {
-  text-align: center;
+  width: 1%;
   padding-left: 2px;
   padding-right: 2px;
+  text-align: center;
 }
 
 .row-drag {
   position: relative;
-}
-
-.row-drag > td:last-of-type,
-.th-drag-pad {
-  padding-right: 34px;
-}
-
-.row-grip {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
 }
 
 .grip {
@@ -1576,6 +1586,28 @@ table.tbl-request th,
 table.tbl-request td,
 .tbl-request td.log-note {
   text-align: center;
+}
+
+/* 运行日志：除内容外全部居中（含表头） */
+table.tbl-app th,
+table.tbl-app td {
+  text-align: center;
+}
+
+table.tbl-app th:last-child,
+table.tbl-app td.log-note {
+  text-align: left;
+}
+
+/* 任务日志：除任务外全部居中（含表头） */
+table.tbl-task th,
+table.tbl-task td {
+  text-align: center;
+}
+
+table.tbl-task th:last-child,
+table.tbl-task td.task-cell {
+  text-align: left;
 }
 
 .tbl-log .log-note {
