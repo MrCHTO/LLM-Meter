@@ -19,7 +19,9 @@ const store = new Map<string, ColState>()
  */
 export function useColumnWidths(
   key: string,
-  defaults: number[]
+  defaults: number[],
+  /** 锁宽列：不提供分隔条，快照与固定布局都强制回默认宽 */
+  locked: number[] = []
 ): {
   fixed: boolean
   colgroup: JSX.Element | null
@@ -29,7 +31,11 @@ export function useColumnWidths(
 } {
   const storageKey = `cols:${key}`
   const [state, setState] = useState<ColState>(
-    () => store.get(storageKey) ?? { auto: true, widths: defaults.map(() => 'auto' as ColWidth) }
+    () =>
+      store.get(storageKey) ?? {
+        auto: true,
+        widths: defaults.map((w, i) => (locked.includes(i) ? (w as ColWidth) : ('auto' as ColWidth)))
+      }
   )
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
 
@@ -67,6 +73,7 @@ export function useColumnWidths(
         const widths: ColWidth[] = current.auto
           ? cells.map((th) => Math.round(th.getBoundingClientRect().width))
           : [...current.widths]
+        for (const i of locked) widths[i] = defaults[i] ?? 28
         const picked = widths[index]
         const start = typeof picked === 'number' ? picked : 80
         return { auto: false, widths: widths.map((w, i) => (i === index ? clampWidth(start + step) : w)) }
@@ -83,6 +90,7 @@ export function useColumnWidths(
       if (!table) return
       const cells = Array.from(table.querySelectorAll('thead th'))
       const snapshot: ColWidth[] = cells.map((th) => Math.round(th.getBoundingClientRect().width))
+      for (const i of locked) snapshot[i] = defaults[i] ?? 28
       const startX = event.clientX
       const picked = snapshot[index]
       const startWidth = typeof picked === 'number' ? picked : 80
@@ -111,7 +119,10 @@ export function useColumnWidths(
   }
 
   const resetAll = (): void => {
-    setState({ auto: true, widths: defaults.map(() => 'auto' as ColWidth) })
+    setState({
+      auto: true,
+      widths: defaults.map((w, i) => (locked.includes(i) ? (w as ColWidth) : ('auto' as ColWidth)))
+    })
   }
 
   return {
@@ -119,7 +130,7 @@ export function useColumnWidths(
     colgroup: state.auto ? null : (
       <colgroup>
         {state.widths.map((w, i) => (
-          <col key={i} style={w === 'auto' ? undefined : { width: w }} />
+          <col key={i} style={locked.includes(i) ? { width: defaults[i] ?? 28 } : w === 'auto' ? undefined : { width: w }} />
         ))}
       </colgroup>
     ),
