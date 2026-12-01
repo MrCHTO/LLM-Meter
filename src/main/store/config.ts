@@ -14,6 +14,7 @@ const DEFAULT_SETTINGS: Settings = {
   localToken: '',
   localKey: null,
   tokens: [],
+  zcodeTokens: [],
   retentionDays: LIMITS.retentionDays.fallback,
   rollupRetentionDays: LIMITS.rollupRetentionDays.fallback,
   overlay: {
@@ -32,7 +33,8 @@ const DEFAULT_SETTINGS: Settings = {
     showModel: true,
     showCost: true,
     showZcode: true,
-    taskView: false
+    taskView: false,
+    followSessionId: null
   },
   overlayOpacity: LIMITS.overlayOpacity.fallback,
   startMinimized: false,
@@ -57,7 +59,8 @@ function emptyConfig(): ConfigFile {
       overlay: { ...DEFAULT_SETTINGS.overlay },
       localKey: null,
       localToken: issued.token,
-      tokens: [{ id: randomUUID(), remark: '默认', token: issued.token, createdAt: Date.now() }]
+      tokens: [{ id: randomUUID(), remark: '默认', token: issued.token, createdAt: Date.now() }],
+      zcodeTokens: [{ id: randomUUID(), remark: 'ZCode', token: token.issue('zc-').token, createdAt: Date.now() }]
     }
   }
 }
@@ -145,6 +148,7 @@ function normalize(raw: unknown): ConfigFile {
     localToken: keep ? storedToken : issued!.token,
     localKey: keep ? (signed ? storedKey : null) : null,
     tokens: [],
+    zcodeTokens: [],
     retentionDays: clampInt('retentionDays', num(os.retentionDays, LIMITS.retentionDays.fallback)),
     rollupRetentionDays: clampInt(
       'rollupRetentionDays',
@@ -166,7 +170,8 @@ function normalize(raw: unknown): ConfigFile {
       showModel: ov.showModel !== false,
       showCost: ov.showCost !== false,
       showZcode: ov.showZcode !== false,
-      taskView: ov.taskView === true
+      taskView: ov.taskView === true,
+      followSessionId: typeof ov.followSessionId === 'string' && ov.followSessionId ? ov.followSessionId : null
     },
     overlayOpacity: clampInt('overlayOpacity', num(os.overlayOpacity, LIMITS.overlayOpacity.fallback)),
     startMinimized: os.startMinimized === true,
@@ -204,6 +209,31 @@ function normalize(raw: unknown): ConfigFile {
       id: randomUUID(),
       remark: '默认',
       token: settings.localToken,
+      createdAt: Date.now()
+    })
+  }
+
+  // 钩子专用 token：与代理 token 同构、各自独立；没有时补一条默认的 ZCode 凭证
+  const rawZcode = Array.isArray(os.zcodeTokens) ? os.zcodeTokens : []
+  const seenZcode = new Set<string>()
+  for (const item of rawZcode) {
+    const t = (item ?? {}) as Record<string, unknown>
+    const remark = str(t.remark).trim()
+    const value = str(t.token)
+    if (!remark || !value || seenZcode.has(remark)) continue
+    seenZcode.add(remark)
+    settings.zcodeTokens.push({
+      id: typeof t.id === 'string' && t.id ? t.id : randomUUID(),
+      remark,
+      token: value,
+      createdAt: num(t.createdAt, Date.now())
+    })
+  }
+  if (settings.zcodeTokens.length === 0) {
+    settings.zcodeTokens.push({
+      id: randomUUID(),
+      remark: 'ZCode',
+      token: token.issue('zc-').token,
       createdAt: Date.now()
     })
   }

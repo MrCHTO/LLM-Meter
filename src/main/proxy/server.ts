@@ -20,6 +20,8 @@ import { joinUrl } from './url'
 import { cost, EMPTY_USAGE, normalizeUsage, type Usage } from '../metrics/cost'
 
 const BODY_LIMIT = 64 * 1024 * 1024
+/** 活动上报体量很小，单独卡 64KB */
+const ZCODE_BODY_LIMIT = 64 * 1024
 const TIMEOUT_MS = 300_000
 const MAX_PORT_TRIES = 20
 const HOP_BY_HOP = new Set([
@@ -68,15 +70,19 @@ function fail(res: ServerResponse, status: number, message: string, kind: ErrorK
   json(res, status, { error: { type: kind, message } })
 }
 
-function readBody(req: IncomingMessage): Promise<Buffer> {
+function readBody(req: IncomingMessage, limit = BODY_LIMIT): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = []
     let size = 0
+    let failed = false
     req.on('data', (chunk: Buffer) => {
+      if (failed) return
       size += chunk.length
-      if (size > BODY_LIMIT) {
-        reject(new Error('请求体超过 64MB'))
-        req.destroy()
+      if (size > limit) {
+        // 不销毁连接，客户端才能读到 413
+        failed = true
+        chunks.length = 0
+        reject(new Error(limit === BODY_LIMIT ? '请求体超过 64MB' : '请求体过大'))
         return
       }
       chunks.push(chunk)
@@ -101,6 +107,7 @@ function normalizeZcode(payload: unknown): zcode.ZcodeIncoming {
     tool: strOr(p.tool) ?? strOr(p.tool_name),
     detail: strOr(p.detail),
     prompt: strOr(p.prompt),
+    cwd: strOr(p.cwd),
     todos
   }
 }
@@ -205,8 +212,14 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
 
   const auth = token.fromHeaders(req.headers)
   const settings = cfg.get().settings
+  // 活动接口认专用 zc- token，与代理 token 并列放行
+  const isZcodeRoute = pathname === '/api/zcode/activity'
+  const zcHeader = req.headers['x-zcode-token']
+  const zcMatch = isZcodeRoute
+    ? token.matchToken(settings.zcodeTokens, (Array.isArray(zcHeader) ? zcHeader[0] : zcHeader)?.trim() ?? '')
+    : null
   const matched = token.matchToken(settings.tokens, auth)
-  if (!matched && !token.verifyToken(settings.localKey, settings.localToken, auth)) {
+  if (!matched && !zcMatch && !token.verifyToken(settings.localKey, settings.localToken, auth)) {
     fail(res, 401, '本地 token 不对，请在接入页复制正确的 token', 'auth')
     return
   }
@@ -231,9 +244,17 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       fail(res, 405, '只接受 POST', 'not_found')
       return
     }
+    if (!zcMatch) {
+      fail(res, 401, '钩子 token 不对，请在进度接入页复制命令', 'auth')
+      return
+    }
+    if (!zcode.allowHit()) {
+      fail(res, 429, '上报太快，稍后再试', 'network')
+      return
+    }
     let raw: Buffer
     try {
-      raw = await readBody(req)
+      raw = await readBody(req, ZCODE_BODY_LIMIT)
     } catch (err) {
       fail(res, 413, err instanceof Error ? err.message : '读取请求体失败', 'network')
       return
@@ -251,7 +272,12 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       return
     }
     try {
-      repo.recordZcodeEvent(db.get(), { ...applied, day: dayKey(applied.ts) })
+      repo.recordZcodeEvent(db.get(), {
+        ...applied,
+        day: dayKey(applied.ts),
+        tokenId: zcMatch.id,
+        tokenRemark: zcMatch.remark
+      })
     } catch (err) {
       applog.error('db', `ZCode 活动写入失败：${err instanceof Error ? err.message : String(err)}`)
     }

@@ -97,6 +97,17 @@ export interface OverlayState {
   showZcode: boolean
   /** 记住的视图：任务视图 true / 用量视图 false */
   taskView: boolean
+  /** 固定跟随的 ZCode 会话；null 表示跟随最近事件 */
+  followSessionId: string | null
+}
+
+export interface ZcodeToken {
+  id: string
+  /** 软件名或其他备注，必填且唯一，兼作任务历史的来源标签 */
+  remark: string
+  /** 完整 zc- token，界面点一下即可复制 */
+  token: string
+  createdAt: number
 }
 
 export interface AccessToken {
@@ -125,6 +136,8 @@ export interface Settings {
   localKey: { kid: string; privateKey: string } | null
   /** 命名的接入 token，可多个，备注必填 */
   tokens: AccessToken[]
+  /** 钩子专用 zc- token，与代理 token 分开，可多个 */
+  zcodeTokens: ZcodeToken[]
   /** 明细保留天数 */
   retentionDays: number
   /** 分钟聚合保留天数 */
@@ -169,12 +182,15 @@ export interface ProviderView extends Omit<Provider, 'keyCipher'> {
 export interface ConfigView {
   providers: ProviderView[]
   models: ModelCfg[]
-  settings: Omit<Settings, 'localToken' | 'tokens'> & {
+  settings: Omit<Settings, 'localToken' | 'tokens' | 'zcodeTokens'> & {
     localTokenMasked: string
     localToken: string
     lanIp: string
     tokens: (AccessToken & { masked: string })[]
+    zcodeTokens: (ZcodeToken & { masked: string })[]
   }
   dataDir: string
+  /** 用户主目录，拼钩子脚本路径用 */
+  homeDir: string
   version: string
 }

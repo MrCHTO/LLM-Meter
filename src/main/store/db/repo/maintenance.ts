@@ -12,6 +12,7 @@ export function prune(
   const before = db.get<{ c: number }>('select count(*) as c from requests')?.c ?? 0
   db.run('delete from requests where ts < ?', detailCut)
   db.run('delete from app_logs where ts < ?', detailCut)
+  db.run('delete from zcode_activity where ts < ?', detailCut)
   db.run('delete from rollup_token_minute where minute < ?', minuteCut)
   db.run('delete from rollup_token_day where day < ?', dayKey(minuteCut))
   const after = db.get<{ c: number }>('select count(*) as c from requests')?.c ?? 0

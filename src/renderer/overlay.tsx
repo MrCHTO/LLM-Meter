@@ -185,7 +185,9 @@ function Capsule(): JSX.Element {
   const fmtRate = (v: number): string => (v < 0.5 ? '<1' : String(Math.round(v)))
 
   // ZCode 任务；关掉显示时按没有任务处理
-  const todos: ZcodeTodo[] = showZcode ? (snapshot?.zcode?.todos ?? []) : []
+  const sessions = snapshot?.zcode?.sessions ?? []
+  const activeSession = snapshot?.zcode?.active?.sessionId ?? null
+  const todos: ZcodeTodo[] = showZcode ? (snapshot?.zcode?.active?.todos ?? []) : []
   const todoDone = todos.filter((t) => t.status === 'done').length
   const doneAll = todos.length > 0 && todoDone === todos.length
   const currentTodo = todos.find((t) => t.status === 'now') ?? todos[todos.length - 1]
@@ -329,6 +331,24 @@ function Capsule(): JSX.Element {
         <span className="zc-task-count mono">
           {todoDone}/{todos.length}
         </span>
+        {sessions.length > 1 ? (
+          <span className="zc-pager">
+            {sessions.map((s) => (
+              <button
+                key={s.sessionId}
+                type="button"
+                className={`zc-pager-dot${s.sessionId === activeSession ? ' on' : ''}`}
+                title={[s.label ?? '未知目录', s.prompt ?? ''].filter(Boolean).join(' · ')}
+                onMouseDown={(e) => {
+                  e.stopPropagation()
+                  syncHoldRef.current = Date.now() + 5000
+                  void window.api.updateSettings({ overlayFollowSessionId: s.sessionId })
+                }}
+                data-pick="pager"
+              />
+            ))}
+          </span>
+        ) : null}
       </span>
     </div>
   )

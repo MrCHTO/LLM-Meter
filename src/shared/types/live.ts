@@ -78,6 +78,24 @@ export interface ZcodeActivity {
   at: number
 }
 
+export interface ZcodeSessionBrief {
+  sessionId: string
+  /** 工作目录尾段，取不到为 null */
+  label: string | null
+  /** 首条提示词摘要 */
+  prompt: string | null
+  state: ZcodeActivity['state']
+  at: number
+}
+
+export interface ZcodeState {
+  /** 被跟随的会话；没有活动会话时为 null */
+  active: ZcodeActivity | null
+  /** 全部活动会话，按最近事件倒序 */
+  sessions: ZcodeSessionBrief[]
+  sessionCount: number
+}
+
 export interface LiveSnapshot {
   ts: number
   proxyRunning: boolean
@@ -89,6 +107,6 @@ export interface LiveSnapshot {
   overlayModelId: string | null
   /** 悬浮窗外观与交互状态 */
   overlay: OverlayState
-  /** ZCode 活动；空闲超时后为 null */
-  zcode: ZcodeActivity | null
+  /** ZCode 活动：被跟随会话 + 全部会话摘要 */
+  zcode: ZcodeState
 }

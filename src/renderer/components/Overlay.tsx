@@ -214,6 +214,19 @@ export function OverlayView(): JSX.Element {
             </button>
           </div>
         </div>
+        <div className="setting-row">
+          <span>跟随会话</span>
+          <div className="row nowrap">
+            <span className="muted">
+              {config.settings.overlay.followSessionId ? '已固定某个会话' : '跟随最近事件'}
+            </span>
+            {config.settings.overlay.followSessionId ? (
+              <button className="btn sm" onClick={() => void patch({ overlayFollowSessionId: '' })}>
+                恢复最近
+              </button>
+            ) : null}
+          </div>
+        </div>
       </div>
 
       <div className="card">

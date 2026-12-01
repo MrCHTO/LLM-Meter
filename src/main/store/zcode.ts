@@ -1,17 +1,23 @@
-import type { ZcodeActivity, ZcodeTodo } from '../../shared/types'
+import { basename } from 'node:path'
+import type { ZcodeActivity, ZcodeSessionBrief, ZcodeState, ZcodeTodo } from '../../shared/types'
+import * as cfg from './config'
 
 /**
- * ZCode 钩子推进来的当前活动。只保留最近一个会话的即时状态：
- * - 事件进内存，界面 500ms 快照顺带带出，不单独建推送通道
- * - 10 分钟无事件自动判空闲，快照回到 null
- * - Stop 后保留 30 秒「结束」态再清
+ * ZCode 钩子推进来的会话活动，按会话分槽：多个 agent 并行时互不覆盖。
+ * - 事件进内存，界面 500ms 快照带出被跟随会话与全部会话摘要
+ * - 槽位上限 5，超出淘汰最久没动静的；10 分钟无事件判空闲
+ * - Stop 后该槽保留 30 秒「结束」态再清
  * 全量事件由调用方写库，这层不碰 DB。
  */
 
 const IDLE_MS = 10 * 60_000
 const DONE_LINGER_MS = 30_000
+const MAX_SESSIONS = 5
 const MAX_TODOS = 12
 const MAX_TEXT = 200
+const MAX_PROMPT = 60
+/** 每秒允许上报次数，防脚本失控刷库 */
+const RATE_PER_SEC = 20
 
 export type ZcodeEventKind = 'SessionStart' | 'UserPromptSubmit' | 'PreToolUse' | 'PostToolUseFailure' | 'Stop'
 const EVENTS: ReadonlySet<string> = new Set([
@@ -29,18 +35,35 @@ export interface ZcodeIncoming {
   tool?: string
   detail?: string
   prompt?: string
+  /** 会话工作目录，用作会话标识 */
+  cwd?: string
   /** 仅 TodoWrite 的 PreToolUse 携带 */
   todos?: { content?: string; status?: string }[]
+}
+
+export interface ZcodeMeta {
+  tokenId: string
+  tokenRemark: string
 }
 
 interface Current extends ZcodeActivity {
   /** 钝化判定用 */
   at: number
+  /** 最后事件序号，同毫秒时比时间更可靠 */
+  seq: number
+  /** 工作目录尾段，会话标识 */
+  label: string | null
+  /** 首条提示词摘要 */
+  prompt: string | null
+  doneTimer: ReturnType<typeof setTimeout> | null
 }
 
-let current: Current | null = null
-let doneTimer: ReturnType<typeof setTimeout> | null = null
+const sessions = new Map<string, Current>()
 const listeners = new Set<() => void>()
+
+let rateSeq = 0
+let rateSecond = 0
+let rateCount = 0
 
 function notify(): void {
   for (const fn of listeners) fn()
@@ -51,11 +74,22 @@ export function onChange(fn: () => void): () => void {
   return () => listeners.delete(fn)
 }
 
-function clip(v: unknown): string | null {
+/** 上报限流：同一秒内超过上限返回 false */
+export function allowHit(now = Date.now()): boolean {
+  const second = Math.floor(now / 1000)
+  if (second !== rateSecond) {
+    rateSecond = second
+    rateCount = 0
+  }
+  rateCount += 1
+  return rateCount <= RATE_PER_SEC
+}
+
+function clip(v: unknown, max = MAX_TEXT): string | null {
   if (typeof v !== 'string') return null
   const s = v.trim()
   if (!s) return null
-  return s.length > MAX_TEXT ? `${s.slice(0, MAX_TEXT)}…` : s
+  return s.length > max ? `${s.slice(0, max)}…` : s
 }
 
 function normStatus(v: unknown): ZcodeTodo['status'] {
@@ -76,31 +110,73 @@ function normTodos(raw: ZcodeIncoming['todos']): ZcodeTodo[] | null {
   return out
 }
 
-function clearDoneTimer(): void {
-  if (doneTimer) clearTimeout(doneTimer)
-  doneTimer = null
+/** 目录尾段当会话名；Windows 与 POSIX 分隔符都认 */
+function labelOf(cwd: string | null): string | null {
+  if (!cwd) return null
+  const base = basename(cwd.replace(/\\/g, '/'))
+  return base ? base.slice(0, 40) : null
 }
 
-function expire(): void {
-  clearDoneTimer()
-  current = null
+function clearTimer(cur: Current): void {
+  if (cur.doneTimer) clearTimeout(cur.doneTimer)
+  cur.doneTimer = null
+}
+
+function drop(sessionId: string): void {
+  const cur = sessions.get(sessionId)
+  if (cur) clearTimer(cur)
+  sessions.delete(sessionId)
+}
+
+/** 超出槽位上限时淘汰最久没动静的会话 */
+function evictIfNeeded(): void {
+  if (sessions.size <= MAX_SESSIONS) return
+  let oldest: string | null = null
+  let oldestAt = Number.POSITIVE_INFINITY
+  for (const [id, cur] of sessions) {
+    if (cur.at < oldestAt) {
+      oldestAt = cur.at
+      oldest = id
+    }
+  }
+  if (oldest) drop(oldest)
+}
+
+function expireAll(): void {
+  for (const id of [...sessions.keys()]) drop(id)
   notify()
 }
 
 /** 应用一条钩子事件；返回落库需要的规范行，事件名不认识时返回 null */
-export function apply(input: ZcodeIncoming): ZcodeEventRowLike | null {
+export function apply(input: ZcodeIncoming, meta?: ZcodeMeta): ZcodeEventRowLike | null {
   if (!EVENTS.has(input.event)) return null
   const now = Date.now()
   const sessionId = clip(input.sessionId) ?? 'unknown'
-  clearDoneTimer()
+  const cwd = clip(input.cwd)
 
-  // 会话换人就重置，旧会话的 todo 不带到新会话
-  if (!current || current.sessionId !== sessionId) {
-    current = { sessionId, state: 'start', tool: null, detail: null, todos: [], at: now }
+  let cur = sessions.get(sessionId)
+  if (!cur) {
+    const created: Current = {
+      sessionId,
+      state: 'start',
+      tool: null,
+      detail: null,
+      todos: [],
+      label: labelOf(cwd),
+      prompt: null,
+      at: now,
+      seq: ++rateSeq,
+      doneTimer: null
+    }
+    sessions.set(sessionId, created)
+    evictIfNeeded()
+    cur = created
   }
 
-  const cur = current
+  clearTimer(cur)
   cur.at = now
+  cur.seq = ++rateSeq
+  if (cwd && !cur.label) cur.label = labelOf(cwd)
 
   switch (input.event) {
     case 'SessionStart':
@@ -112,7 +188,10 @@ export function apply(input: ZcodeIncoming): ZcodeEventRowLike | null {
     case 'UserPromptSubmit': {
       cur.state = 'run'
       const p = clip(input.prompt)
-      if (p) cur.detail = p
+      if (p) {
+        cur.detail = p
+        if (!cur.prompt) cur.prompt = clip(input.prompt, MAX_PROMPT)
+      }
       break
     }
     case 'PreToolUse': {
@@ -133,8 +212,12 @@ export function apply(input: ZcodeIncoming): ZcodeEventRowLike | null {
       break
     case 'Stop':
       cur.state = 'done'
-      doneTimer = setTimeout(() => {
-        if (current && Date.now() - current.at >= DONE_LINGER_MS) expire()
+      cur.doneTimer = setTimeout(() => {
+        const slot = sessions.get(sessionId)
+        if (slot && Date.now() - slot.at >= DONE_LINGER_MS) {
+          drop(sessionId)
+          notify()
+        }
       }, DONE_LINGER_MS)
       break
   }
@@ -149,7 +232,10 @@ export function apply(input: ZcodeIncoming): ZcodeEventRowLike | null {
     tool: cur.tool,
     detail: cur.detail,
     prompt: clip(input.prompt),
-    todos: cur.todos
+    cwd,
+    todos: cur.todos,
+    tokenId: meta?.tokenId ?? null,
+    tokenRemark: meta?.tokenRemark ?? null
   }
 }
 
@@ -162,35 +248,76 @@ export interface ZcodeEventRowLike {
   tool: string | null
   detail: string | null
   prompt: string | null
+  cwd: string | null
   todos: ZcodeTodo[]
+  tokenId: string | null
+  tokenRemark: string | null
 }
 
-/** 当前活动；超过空闲阈值视为没有，顺带清掉 */
-export function snapshot(): ZcodeActivity | null {
-  if (!current) return null
-  if (Date.now() - current.at > IDLE_MS) {
-    expire()
-    return null
-  }
+function briefOf(cur: Current): ZcodeSessionBrief {
   return {
-    sessionId: current.sessionId,
-    state: current.state,
-    tool: current.tool,
-    detail: current.detail,
-    todos: current.todos,
-    at: current.at
+    sessionId: cur.sessionId,
+    label: cur.label,
+    prompt: cur.prompt,
+    state: cur.state,
+    at: cur.at
   }
 }
 
-/** 空闲扫描：跨过阈值的活动主动清，不依赖下一次快照 */
+function activeOf(cur: Current): ZcodeActivity {
+  return {
+    sessionId: cur.sessionId,
+    state: cur.state,
+    tool: cur.tool,
+    detail: cur.detail,
+    todos: cur.todos,
+    at: cur.at
+  }
+}
+
+/** 当前状态：按设置里的跟随会话取 active，失效就回落最近事件；没有活会话时两者皆空 */
+export function snapshot(now = Date.now()): ZcodeState {
+  for (const [id, cur] of sessions) {
+    if (now - cur.at > IDLE_MS) drop(id)
+  }
+  if (sessions.size === 0) return { active: null, sessions: [], sessionCount: 0 }
+
+  const follow = cfg.get().settings.overlay.followSessionId
+  let target = follow ? sessions.get(follow) : undefined
+  if (!target) {
+    let latestSeq = -1
+    for (const cur of sessions.values()) {
+      if (cur.seq >= latestSeq) {
+        latestSeq = cur.seq
+        target = cur
+      }
+    }
+  }
+
+  const briefs = [...sessions.values()].sort((a, b) => b.at - a.at).map(briefOf)
+  return {
+    active: target ? activeOf(target) : null,
+    sessions: briefs,
+    sessionCount: sessions.size
+  }
+}
+
+/** 空闲扫描：跨过阈值的会话主动清，不依赖下一次快照 */
 export function startSweep(): void {
   const timer = setInterval(() => {
-    if (current && Date.now() - current.at > IDLE_MS) expire()
+    const now = Date.now()
+    let changed = false
+    for (const [id, cur] of sessions) {
+      if (now - cur.at > IDLE_MS) {
+        drop(id)
+        changed = true
+      }
+    }
+    if (changed) notify()
   }, 30_000)
   timer.unref?.()
 }
 
 export function reset(): void {
-  clearDoneTimer()
-  current = null
+  expireAll()
 }

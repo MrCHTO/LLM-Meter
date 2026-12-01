@@ -10,7 +10,7 @@ import { CH } from '../types/channels'
 import type { ConfigView, ProviderInput, Settings, ModelCfg, ApiFormat, OverlayEffect } from '../types/config'
 import type { AppInfo, IpcResult } from '../types/misc'
 import type { LiveSnapshot } from '../types/live'
-import type { AppLog, LogPage, LogQuery } from '../types/log'
+import type { AppLog, LogPage, LogQuery, ZcodeTaskLog, ZcodeTaskQuery } from '../types/log'
 import type { ProbeResult, ProviderTestResult } from '../types/probe'
 import type { RequestEvent, RequestLog, DayPoint } from '../types/request'
 import type { StatsExportResult, StatsGroup, StatsQuery, StatsRow, StatsSeries, StatsSeriesQuery } from '../types/stats'
@@ -40,6 +40,7 @@ export type SettingsPatch = {
   overlayShowCost?: boolean
   overlayShowZcode?: boolean
   overlayTaskView?: boolean
+  overlayFollowSessionId?: string
   startAtLogin?: boolean
   theme?: 'light' | 'dark' | 'system'
   autoCalibrate?: boolean
@@ -90,6 +91,9 @@ export interface IpcMethods {
   createToken: { args: [remark: string]; result: ConfigView['settings']['tokens'][number] }
   deleteToken: { args: [id: string]; result: boolean }
   updateToken: { args: [id: string, remark: string]; result: boolean }
+  createZcodeToken: { args: [remark: string]; result: ConfigView['settings']['zcodeTokens'][number] }
+  deleteZcodeToken: { args: [id: string]; result: boolean }
+  updateZcodeToken: { args: [id: string, remark: string]; result: boolean }
   refreshRate: { args: []; result: { rate: number; date: string; fresh: boolean } }
   calibrate: { args: []; result: void }
   restartProxy: { args: []; result: unknown }
@@ -103,6 +107,8 @@ export interface IpcMethods {
   devSeed: { args: [count: number]; result: number }
   logRequests: { args: [query: LogQuery]; result: LogPage<RequestLog> }
   logApps: { args: [query: LogQuery]; result: LogPage<AppLog> }
+  logTasks: { args: [query: ZcodeTaskQuery]; result: LogPage<ZcodeTaskLog> }
+  logTaskRemarks: { args: []; result: string[] }
   openDataDir: { args: []; result: boolean }
   backup: { args: []; result: string }
   exportDaily: { args: []; result: number }
@@ -142,6 +148,11 @@ export const CHANNEL_OF = {
   updateSettings: CH.settingsUpdate,
   rotateToken: CH.tokenRotate,
   createToken: CH.tokenCreate,
+  createZcodeToken: CH.zcodeTokenCreate,
+  deleteZcodeToken: CH.zcodeTokenDelete,
+  updateZcodeToken: CH.zcodeTokenUpdate,
+  logTasks: CH.logTasks,
+  logTaskRemarks: CH.logTaskRemarks,
   deleteToken: CH.tokenDelete,
   updateToken: CH.tokenUpdate,
   refreshRate: CH.rateRefresh,

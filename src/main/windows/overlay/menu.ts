@@ -3,6 +3,7 @@ import * as cfg from '../../store/config'
 import * as settingsService from '../../settings/service'
 import { getOverlay } from '../registry'
 import { OVERLAY_EFFECTS } from '../../../shared/types'
+import * as zcode from '../../store/zcode'
 
 /** 菜单里换胶囊盯的模型 */
 function modelSubmenu(): Electron.MenuItemConstructorOptions[] {
@@ -26,6 +27,29 @@ function modelSubmenu(): Electron.MenuItemConstructorOptions[] {
   ]
 }
 
+/** 菜单里切换跟随的会话；只有一个会话时不出子菜单 */
+function sessionSubmenu(): Electron.MenuItemConstructorOptions[] | null {
+  const state = zcode.snapshot()
+  if (state.sessionCount < 2) return null
+  const follow = cfg.get().settings.overlay.followSessionId
+  const latest: Electron.MenuItemConstructorOptions = {
+    label: '跟随最近',
+    type: 'radio',
+    checked: !follow,
+    click: () => settingsService.update({ overlayFollowSessionId: '' })
+  }
+  return [
+    latest,
+    { type: 'separator' },
+    ...state.sessions.map((s) => ({
+      label: s.label ? `${s.label} · ${s.prompt ?? '无提示'}` : (s.prompt ?? s.sessionId.slice(0, 12)),
+      type: 'radio' as const,
+      checked: follow === s.sessionId,
+      click: () => settingsService.update({ overlayFollowSessionId: s.sessionId })
+    }))
+  ]
+}
+
 export function showMenu(): void {
   const win = getOverlay()
   if (!win) return
@@ -38,6 +62,10 @@ export function showMenu(): void {
   const template: Electron.MenuItemConstructorOptions[] = settings.overlay.locked
     ? [unlock]
     : [
+        ...(() => {
+          const sub = sessionSubmenu()
+          return sub ? [{ label: '会话', submenu: sub }] : []
+        })(),
         { label: '选择模型', submenu: modelSubmenu() },
         {
           label: '锁定位置',

@@ -61,4 +61,10 @@ describe('设置写入', () => {
     const cfg = await import('../src/main/store/config')
     expect(cfg.get().settings.overlay.modelId).toBeNull()
   })
+
+  it('overlayFollowSessionId 传空串归一为 null', async () => {
+    service.update({ overlayFollowSessionId: '' })
+    const cfg = await import('../src/main/store/config')
+    expect(cfg.get().settings.overlay.followSessionId).toBeNull()
+  })
 })

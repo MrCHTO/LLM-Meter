@@ -1,5 +1,5 @@
-import type { ZcodeTodo } from '../../../../shared/types'
-import type { Db } from '../driver'
+import type { ZcodeTodo, ZcodeTaskLog, ZcodeTaskQuery } from '../../../../shared/types'
+import type { Db, SqlValue } from '../driver'
 
 export interface ZcodeEventRow {
   ts: number
@@ -11,14 +11,17 @@ export interface ZcodeEventRow {
   tool: string | null
   detail: string | null
   prompt: string | null
+  cwd: string | null
   todos: ZcodeTodo[]
+  tokenId: string | null
+  tokenRemark: string | null
 }
 
 /** 单条活动事件落库；失败由调用方决定是否吞掉 */
 export function recordZcodeEvent(db: Db, row: ZcodeEventRow): void {
   db.run(
-    `insert into zcode_activity (ts, day, session_id, event, state, source, tool, detail, prompt, todos)
-     values (?,?,?,?,?,?,?,?,?,?)`,
+    `insert into zcode_activity (ts, day, session_id, event, state, source, tool, detail, prompt, cwd, todos, token_id, token_remark)
+     values (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     row.ts,
     row.day,
     row.sessionId,
@@ -28,42 +31,75 @@ export function recordZcodeEvent(db: Db, row: ZcodeEventRow): void {
     row.tool,
     row.detail,
     row.prompt,
-    JSON.stringify(row.todos)
+    row.cwd,
+    JSON.stringify(row.todos),
+    row.tokenId,
+    row.tokenRemark
   )
 }
 
-/** 时间范围内的活动，倒序；日志页备用 */
-export function queryZcodeActivity(db: Db, from: number, to: number, limit: number): ZcodeEventRow[] {
-  const rows = db.all<{
-    ts: number
-    day: string
-    session_id: string
-    event: string
-    state: string
-    source: string | null
-    tool: string | null
-    detail: string | null
-    prompt: string | null
-    todos: string | null
-  }>(
-    `select ts, day, session_id, event, state, source, tool, detail, prompt, todos
-     from zcode_activity where ts >= ? and ts <= ? order by ts desc limit ?`,
-    from,
-    to,
-    limit
+interface TaskRow {
+  id: number
+  ts: number
+  token_remark: string | null
+  session_id: string
+  cwd: string | null
+  event: string
+  state: string
+  detail: string | null
+  todos: string | null
+}
+
+/** 任务历史：时间窗必填，来源与关键字可选，倒序分页 */
+export function queryZcodeTasks(db: Db, q: ZcodeTaskQuery): { rows: ZcodeTaskLog[]; total: number } {
+  const where = ['ts >= ?', 'ts <= ?']
+  const args: SqlValue[] = [q.from, q.to]
+  if (q.tokenRemark) {
+    where.push('token_remark = ?')
+    args.push(q.tokenRemark)
+  }
+  if (q.keyword && q.keyword.trim()) {
+    const like = `%${q.keyword.trim()}%`
+    where.push('(session_id like ? or cwd like ? or detail like ? or prompt like ? or todos like ?)')
+    args.push(like, like, like, like, like)
+  }
+  const clause = where.join(' and ')
+  const total = db.get<{ n: number }>(`select count(*) as n from zcode_activity where ${clause}`, ...args)?.n ?? 0
+  const rows = db.all<TaskRow>(
+    `select id, ts, token_remark, session_id, cwd, event, state, detail, todos
+     from zcode_activity where ${clause} order by ts desc limit ? offset ?`,
+    ...args,
+    q.pageSize,
+    (q.page - 1) * q.pageSize
   )
-  return rows.map((r) => ({
-    ts: r.ts,
-    day: r.day,
-    sessionId: r.session_id,
-    event: r.event,
-    state: r.state,
-    source: r.source,
-    tool: r.tool,
-    detail: r.detail,
-    prompt: r.prompt,
-    todos: parseTodos(r.todos)
-  }))
+  return {
+    total,
+    rows: rows.map((r) => ({
+      id: r.id,
+      ts: r.ts,
+      tokenRemark: r.token_remark,
+      sessionId: r.session_id,
+      cwd: r.cwd,
+      event: r.event,
+      state: r.state,
+      detail: r.detail,
+      todos: parseTodos(r.todos)
+    }))
+  }
+}
+
+/** 历史里出现过的来源软件，给过滤下拉用 */
+export function zcodeTokenRemarks(db: Db): string[] {
+  const rows = db.all<{ token_remark: string }>(
+    `select distinct token_remark from zcode_activity
+     where token_remark is not null and token_remark <> '' order by token_remark`
+  )
+  return rows.map((r) => r.token_remark)
+}
+
+/** 备注即来源标签，改名后回写历史 */
+export function renameZcodeTokenRemark(db: Db, tokenId: string, to: string): void {
+  db.run('update zcode_activity set token_remark = ? where token_id = ?', to, tokenId)
 }
 
 function parseTodos(raw: string | null): ZcodeTodo[] {

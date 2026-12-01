@@ -1928,3 +1928,33 @@ tr.bad-flash.open > td {
 .capsule.zc.theme-light .zc-task-count {
   color: #8b97a5;
 }
+
+/* 会话点条：任务视图下方，有第二个会话才出现 */
+.zc-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 2px;
+}
+
+.zc-pager-dot {
+  width: 5px;
+  height: 5px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+}
+
+.zc-pager-dot.on {
+  background: #fff;
+}
+
+.capsule.zc.theme-light .zc-pager-dot {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.capsule.zc.theme-light .zc-pager-dot.on {
+  background: #1b2430;
+}

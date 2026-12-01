@@ -389,6 +389,6 @@ export function snapshot(
     totals,
     overlayModelId: settings.overlay.modelId,
     overlay: settings.overlay,
-    zcode: zcode.snapshot()
+    zcode: zcode.snapshot(now)
   }
 }

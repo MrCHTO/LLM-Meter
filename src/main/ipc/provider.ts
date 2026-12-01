@@ -50,9 +50,17 @@ function view(): ConfigView {
         token: t.token,
         masked: token.masked(t.token),
         createdAt: t.createdAt
+      })),
+      zcodeTokens: c.settings.zcodeTokens.map((t) => ({
+        id: t.id,
+        remark: t.remark,
+        token: t.token,
+        masked: token.masked(t.token),
+        createdAt: t.createdAt
       }))
     },
     dataDir: dataDir(),
+    homeDir: app.getPath('home').replace(/\\/g, '/'),
     version: app.getVersion()
   }
 }

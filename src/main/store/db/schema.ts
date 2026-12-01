@@ -204,6 +204,13 @@ const MIGRATIONS: string[] = [
     todos text
   );
   create index idx_zcode_activity_ts on zcode_activity(ts);
+  `,
+  // v11：活动带上报凭证与工作目录，来源过滤靠 token_remark
+  `
+  alter table zcode_activity add column token_id text;
+  alter table zcode_activity add column token_remark text;
+  alter table zcode_activity add column cwd text;
+  create index idx_zcode_activity_source on zcode_activity(token_remark, ts);
   `
 ]
 

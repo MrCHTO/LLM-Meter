@@ -29,9 +29,9 @@ export function newKey(): LocalKey {
   }
 }
 
-/** 签发新 token：sk- + 32 位十六进制 */
-export function issue(): { key: LocalKey | null; token: string } {
-  return { key: null, token: `${PREFIX}${randomBytes(16).toString('hex')}` }
+/** 签发新 token：默认 sk- 前缀 + 32 位十六进制；钩子用 zc- 与代理分开 */
+export function issue(prefix = PREFIX): { key: LocalKey | null; token: string } {
+  return { key: null, token: `${prefix}${randomBytes(16).toString('hex')}` }
 }
 
 function constantEquals(expected: string, got: string): boolean {
@@ -95,6 +95,7 @@ export function fromHeaders(headers: Record<string, string | string[] | undefine
 export function masked(token: string): string {
   if (!token) return ''
   if (token.startsWith(PREFIX)) return `${PREFIX}••••••••${token.slice(-4)}`
+  if (token.startsWith('zc-')) return `zc-••••••••${token.slice(-4)}`
   return `${token.slice(0, 6)}••••••••${token.slice(-4)}`
 }
 

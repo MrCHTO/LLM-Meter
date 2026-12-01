@@ -1,6 +1,7 @@
 /** 日志查询 */
 
 import type { RequestSource } from './request'
+import type { ZcodeTodo } from './live'
 
 export type AppLogLevel = 'info' | 'warn' | 'error'
 
@@ -30,4 +31,23 @@ export interface LogQuery {
 export interface LogPage<T> {
   rows: T[]
   total: number
+}
+
+/** ZCode 任务历史一行 */
+export interface ZcodeTaskLog {
+  id: number
+  ts: number
+  /** 上报软件，来自钩子 token 的备注；token 已删时为 null */
+  tokenRemark: string | null
+  sessionId: string
+  /** 会话工作目录，展示取尾段 */
+  cwd: string | null
+  event: string
+  state: string
+  detail: string | null
+  todos: ZcodeTodo[]
+}
+
+export interface ZcodeTaskQuery extends LogQuery {
+  tokenRemark?: string
 }
