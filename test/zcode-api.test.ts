@@ -129,15 +129,11 @@ describe('ZCode 活动接口', () => {
   })
 
   it('超过每秒上限返回 429', async () => {
-    let limited = false
-    for (let i = 0; i < 30; i++) {
-      const res = await post({ event: 'PreToolUse', sessionId: 'burst', tool: 'Bash' })
-      if (res.status === 429) {
-        limited = true
-        break
-      }
-    }
-    expect(limited).toBe(true)
+    // 并发打满同一秒，避免串行时跨秒重置
+    const results = await Promise.all(
+      Array.from({ length: 40 }, () => post({ event: 'PreToolUse', sessionId: 'burst', tool: 'Bash' }))
+    )
+    expect(results.some((r) => r.status === 429)).toBe(true)
   })
 
   it('活动体超过 64KB 返回 413', async () => {
