@@ -7,8 +7,8 @@ import { getOverlay, setOverlay } from '../registry'
 import { anchorX, snapCenter } from '../snap'
 export { showMenu } from './menu'
 
-/** 只留状态点时也要能贴住内容，最小宽度按状态点圆点定 */
-const MIN_WIDTH = 56
+/** 最窄即紧凑圆：环 32 + 左右各 6 的效果留白 */
+const MIN_WIDTH = 44
 const MIN_HEIGHT = 36
 const DEFAULT_WIDTH = LIMITS.overlayWidth.fallback
 const DEFAULT_HEIGHT = 40

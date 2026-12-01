@@ -189,6 +189,9 @@ function Capsule(): JSX.Element {
   const currentTodo = todos.find((t) => t.status === 'now') ?? todos[todos.length - 1]
   const taskText = todos.length === 0 ? '暂无任务' : doneAll ? '全部完成' : (currentTodo?.text ?? '暂无任务')
 
+  // 供应商、模型、费用全关时用量视图没有内容，收成圆（任务视图不受影响）
+  const compact = view === 'usage' && !showProvider && !showModel && !showCost
+
   /** 收圆 → 圆心换视图 → 展开；宽度动画由 ResizeObserver 带窗口跟 */
   const swapView = async (): Promise<void> => {
     const el = rootRef.current
@@ -273,6 +276,7 @@ function Capsule(): JSX.Element {
         locked && 'locked',
         dragging && 'dragging',
         view === 'task' && 'taskview',
+        compact && 'compact',
         swapping && 'swapping'
       ]
         .filter(Boolean)

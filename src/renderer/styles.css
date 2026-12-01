@@ -1899,6 +1899,15 @@ tr.bad-flash.open > td {
   display: none;
 }
 
+/* 用量视图无可显示字段时收成圆：宽度等于高度，右侧留白归零 */
+.capsule.zc.compact {
+  padding-right: 0;
+}
+
+.capsule.zc.compact .zc-usage {
+  display: none;
+}
+
 .capsule.zc.taskview .zc-task {
   display: flex;
 }
