@@ -68,6 +68,7 @@ function Capsule(): JSX.Element {
 
   useEffect(() => window.api.onPush(setSnapshot), [])
 
+
   // 设置里的视图是准绳；外部（设置页）切换时同步回本地
   useEffect(() => {
     if (!snapshot) return

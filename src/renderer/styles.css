@@ -1781,8 +1781,9 @@ tr.bad-flash.open > td {
 .zc-left {
   position: absolute;
   left: 4px;
-  top: 50%;
-  translate: 0 -50%;
+  top: 0;
+  bottom: 0;
+  margin: auto 0;
   width: 24px;
   height: 24px;
   z-index: 1;
@@ -1850,11 +1851,10 @@ tr.bad-flash.open > td {
 
 .capsule.zc .capsule-dot {
   position: absolute;
-  left: 50%;
-  top: 50%;
+  inset: 0;
+  margin: auto;
   width: 8px;
   height: 8px;
-  transform: translate(-50%, -50%);
   z-index: 1;
   pointer-events: none;
 }
