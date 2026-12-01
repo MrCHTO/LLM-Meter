@@ -190,7 +190,7 @@ export interface ConfigView {
     zcodeTokens: (ZcodeToken & { masked: string })[]
   }
   dataDir: string
-  /** 用户主目录，拼钩子脚本路径用 */
-  homeDir: string
+  /** 钩子脚本的绝对路径，随安装目录变化 */
+  hookScript: string
   version: string
 }

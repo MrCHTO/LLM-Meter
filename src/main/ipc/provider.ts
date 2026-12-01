@@ -2,7 +2,7 @@ import { app } from 'electron'
 import { randomUUID } from 'node:crypto'
 import type { ApiFormat, ConfigView } from '../../shared/types'
 import * as cfg from '../store/config'
-import { dataDir } from '../store/paths'
+import { dataDir, hookScriptPath } from '../store/paths'
 import { mask, open as openKey, seal } from '../security/keys'
 import * as token from '../security/token'
 import { lanIp } from '../net'
@@ -60,7 +60,7 @@ function view(): ConfigView {
       }))
     },
     dataDir: dataDir(),
-    homeDir: app.getPath('home').replace(/\\/g, '/'),
+    hookScript: hookScriptPath().replace(/\\/g, '/'),
     version: app.getVersion()
   }
 }

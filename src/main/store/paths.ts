@@ -35,6 +35,12 @@ export function rollupDir(): string {
   return join(dataDir(), 'rollup')
 }
 
+/** 活动钩子脚本：随安装目录走，dev 用仓库里的同一份 */
+export function hookScriptPath(): string {
+  if (!app.isPackaged) return join(app.getAppPath(), 'resources', 'hook', 'activity.mjs')
+  return join(process.resourcesPath, 'hook', 'activity.mjs')
+}
+
 export function configPath(): string {
   return join(dataDir(), 'config.json')
 }

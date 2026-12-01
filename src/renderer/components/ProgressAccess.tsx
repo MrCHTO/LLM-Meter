@@ -19,7 +19,7 @@ export function ProgressAccess(): JSX.Element {
   const [editing, setEditing] = useState<string | null>(null)
   const { ask, confirmProps } = useConfirm()
   const cols = useColumnWidths('progress-tokens', [120, 150, 300, 180])
-  const script = `${config.homeDir}/.zcode/hooks/zcode-activity.mjs`
+  const script = config.hookScript
   const commandOf = (token: string): string => `node "${script}" ${token}`
 
   useEffect(() => {

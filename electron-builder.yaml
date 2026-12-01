@@ -13,6 +13,10 @@ files:
   - package.json
   - LICENSE
 asar: true
+# 钩子脚本要能被 node 直接执行，放在 asar 外的 resources/hook
+extraResources:
+  - from: resources/hook
+    to: hook
 win:
   icon: resources/icon.ico
   target:
