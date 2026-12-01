@@ -10,7 +10,7 @@
 
 以 MIT 许可证发布，全文见 [LICENSE](LICENSE)。
 
-当前版本 `1.2.2`，历史见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 `1.2.3`，历史见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 目录结构
 
