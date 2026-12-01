@@ -93,6 +93,10 @@ export interface OverlayState {
   showModel: boolean
   /** 胶囊上是否显示今日费用 */
   showCost: boolean
+  /** 环上显示 ZCode 任务进度；关掉后环退化成描边 */
+  showZcode: boolean
+  /** 记住的视图：任务视图 true / 用量视图 false */
+  taskView: boolean
 }
 
 export interface AccessToken {

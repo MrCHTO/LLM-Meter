@@ -199,18 +199,14 @@ export function resize(width: number, height: number): void {
   if (!win) return
   const b = win.getBounds()
   const widthNext = Math.max(MIN_WIDTH, Math.round(width))
-  // 贴边的一侧保持不动，否则按保存的中心点对称伸缩
-  const area = screen.getDisplayMatching(b).workArea
-  const wantedX = anchorX(b, widthNext, area, centerOf(b))
+  // 左边界固定：环是胶囊左端封口，伸缩时它不能移动，坐标与点击都跟着稳
   const next = clampBounds({
     ...b,
-    x: wantedX,
     width: widthNext,
     height: Math.max(MIN_HEIGHT, Math.round(height))
   })
   win.setBounds(next)
-  // 被屏幕边界钳动过就以新位置作为中心，后续仍不会被拉回
-  if (next.x !== wantedX) trackCenter(next)
+  if (next.x !== b.x) trackCenter(next)
 }
 
 export function setVisible(visible: boolean): void {

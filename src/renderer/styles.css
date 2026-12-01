@@ -123,6 +123,7 @@ body {
   color: var(--text);
   font:
     13px/1.55 'Segoe UI',
+    'Microsoft YaHei UI',
     'Microsoft YaHei',
     system-ui,
     sans-serif;
@@ -1752,4 +1753,184 @@ tr.bad-flash.open > td {
 .speed-value {
   min-width: 42px;
   color: var(--muted);
+}
+
+/* ===================== ZCode 任务环（胶囊） ===================== */
+/*
+ * 环外沿就是胶囊左端轮廓：胶囊本身去边框，右侧用 U 形描边从环右缘起笔。
+ * 环底与描边同色，只有进度段点亮；环心是探活点。
+ */
+
+.capsule.zc {
+  gap: 7px;
+  padding: 0 12px 0 0;
+  border: 0;
+  /* 不随窗口初始宽度压瘪，撑开后再由 ResizeObserver 扩窗 */
+  width: max-content;
+}
+
+.capsule.zc.swapping {
+  width: auto;
+}
+
+.capsule.zc::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  border: 1px solid #3a3a3a;
+  border-left: 0;
+  border-radius: 0 999px 999px 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.capsule.zc.theme-light::after {
+  border-color: #dbe1e9;
+}
+
+.layer-2f, /* 占位保证顺序 */
+.capsule.zc.swapping {
+  overflow: hidden;
+}
+
+.zc-left {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  z-index: 1;
+}
+
+.zc-ring {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+.zc-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+
+.zc-ring svg circle {
+  fill: none;
+  stroke-linecap: butt;
+  transition: stroke-dasharray 0.3s, stroke-dashoffset 0.3s;
+}
+
+.zc-seg-bg {
+  stroke: #3a3a3a;
+}
+
+.capsule.zc.theme-light .zc-seg-bg {
+  stroke: #dbe1e9;
+}
+
+.zc-seg-done {
+  stroke: #f2f2f2;
+}
+
+.capsule.zc.theme-light .zc-seg-done {
+  stroke: #3d4b5c;
+}
+
+.zc-seg-now {
+  stroke: #fff;
+  animation: zc-pulse 1.2s ease-in-out infinite;
+}
+
+.capsule.zc.theme-light .zc-seg-now {
+  stroke: #1b2430;
+}
+
+.zc-ring svg.all-done {
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.55));
+}
+
+.capsule.zc.theme-light .zc-ring svg.all-done {
+  filter: drop-shadow(0 0 3px rgba(40, 60, 90, 0.35));
+}
+
+@keyframes zc-pulse {
+  50% {
+    opacity: 0.18;
+  }
+}
+
+.capsule.zc .capsule-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.capsule.zc .capsule-dot.idle {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.capsule.zc.theme-light .capsule-dot.idle {
+  background: #aab4c0;
+}
+
+.zc-view {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.zc-task {
+  display: none;
+}
+
+.capsule.zc.taskview .zc-usage {
+  display: none;
+}
+
+.capsule.zc.taskview .zc-task {
+  display: flex;
+}
+
+.zc-task-text {
+  min-width: 0;
+  font-family: inherit;
+  max-width: 168px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+  color: #fff;
+}
+
+.capsule.zc.theme-light .zc-task-text {
+  color: #1b2430;
+}
+
+.zc-task.empty .zc-task-text {
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.capsule.zc.theme-light .zc-task.empty .zc-task-text {
+  color: #93a0ae;
+}
+
+.zc-task-count {
+  flex: none;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.capsule.zc.theme-light .zc-task-count {
+  color: #8b97a5;
 }

@@ -97,6 +97,14 @@ export function showMenu(): void {
               click: () => {
                 settingsService.update({ overlayShowCost: !settings.overlay.showCost })
               }
+            },
+            {
+              label: 'ZCode 任务进度',
+              type: 'checkbox',
+              checked: settings.overlay.showZcode !== false,
+              click: () => {
+                settingsService.update({ overlayShowZcode: !settings.overlay.showZcode })
+              }
             }
           ]
         }

@@ -30,7 +30,9 @@ const DEFAULT_SETTINGS: Settings = {
     speed: LIMITS.overlaySpeed.fallback,
     showProvider: true,
     showModel: true,
-    showCost: true
+    showCost: true,
+    showZcode: true,
+    taskView: false
   },
   overlayOpacity: LIMITS.overlayOpacity.fallback,
   startMinimized: false,
@@ -162,7 +164,9 @@ function normalize(raw: unknown): ConfigFile {
       speed: clampInt('overlaySpeed', num(ov.speed, LIMITS.overlaySpeed.fallback)),
       showProvider: ov.showProvider !== false,
       showModel: ov.showModel !== false,
-      showCost: ov.showCost !== false
+      showCost: ov.showCost !== false,
+      showZcode: ov.showZcode !== false,
+      taskView: ov.taskView === true
     },
     overlayOpacity: clampInt('overlayOpacity', num(os.overlayOpacity, LIMITS.overlayOpacity.fallback)),
     startMinimized: os.startMinimized === true,

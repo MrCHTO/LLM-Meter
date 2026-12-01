@@ -4,6 +4,7 @@ import { BUCKETS, COEF_CJK, COEF_OTHER, RECENT_MAX, type ModelState } from './li
 import { coefOf, pushTtftSample, realtimeOf, tpsOf, ttftPct } from './live/metrics'
 import * as cfg from './config'
 import * as db from './db'
+import * as zcode from './zcode'
 import { hitRate, tps } from '../metrics/cost'
 import * as repo from './db/repo'
 import { dayKey } from '../../shared/date'
@@ -387,6 +388,7 @@ export function snapshot(
     models: models.filter((m) => cfg.modelById(m.modelId)?.enabled !== false),
     totals,
     overlayModelId: settings.overlay.modelId,
-    overlay: settings.overlay
+    overlay: settings.overlay,
+    zcode: zcode.snapshot()
   }
 }

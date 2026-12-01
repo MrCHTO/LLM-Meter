@@ -187,6 +187,23 @@ const MIGRATIONS: string[] = [
   update rollup_day set cache_read_reported = 1 where cache_read > 0;
   update rollup_token_minute set cache_read_reported = 1 where cache_read > 0;
   update rollup_token_day set cache_read_reported = 1 where cache_read > 0;
+  `,
+  // v10：ZCode 钩子活动流。事件全量留存，界面当前态走内存，不读这张表
+  `
+  create table zcode_activity (
+    id integer primary key autoincrement,
+    ts integer not null,
+    day text not null,
+    session_id text not null,
+    event text not null,
+    state text not null,
+    source text,
+    tool text,
+    detail text,
+    prompt text,
+    todos text
+  );
+  create index idx_zcode_activity_ts on zcode_activity(ts);
   `
 ]
 

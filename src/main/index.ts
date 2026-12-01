@@ -2,6 +2,7 @@ import { app, dialog, nativeTheme, BrowserWindow } from 'electron'
 import { CH } from '../shared/types'
 import * as cfg from './store/config'
 import * as live from './store/live'
+import * as zcode from './store/zcode'
 import * as db from './store/db'
 import * as repo from './store/db/repo'
 import { ensureDirs } from './store/paths'
@@ -130,6 +131,10 @@ if (!gotLock) {
       }
       scheduleMidnight()
       autoProbe.start()
+      zcode.startSweep()
+      zcode.onChange(() => {
+        send(CH.push, live.snapshot(proxy.getState().running, proxyError, proxy.baseUrl()))
+      })
 
       app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) mainWindow.create()
@@ -154,6 +159,7 @@ if (!gotLock) {
     setSettingsOff?.()
     setSettingsOff = null
     autoProbe.stop()
+    zcode.reset()
     tray.destroy()
     db.close()
     void proxy.stop()

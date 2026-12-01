@@ -38,6 +38,8 @@ export type SettingsPatch = {
   overlayShowProvider?: boolean
   overlayShowModel?: boolean
   overlayShowCost?: boolean
+  overlayShowZcode?: boolean
+  overlayTaskView?: boolean
   startAtLogin?: boolean
   theme?: 'light' | 'dark' | 'system'
   autoCalibrate?: boolean

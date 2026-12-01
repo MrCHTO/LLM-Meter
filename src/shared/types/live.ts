@@ -59,6 +59,25 @@ export interface SnapshotTotals {
   reqBuckets: number[]
 }
 
+/** ZCode 钩子推进来的任务项 */
+export interface ZcodeTodo {
+  text: string
+  status: 'todo' | 'now' | 'done'
+}
+
+/** ZCode 当前活动。会话空闲或从未来过事件时为 null */
+export interface ZcodeActivity {
+  sessionId: string
+  /** start 刚开工 / run 有动作 / err 最近一步失败 / done 本轮结束 */
+  state: 'start' | 'run' | 'err' | 'done'
+  tool: string | null
+  detail: string | null
+  /** 任务清单；空数组表示没有任务 */
+  todos: ZcodeTodo[]
+  /** 最近一次事件时间 */
+  at: number
+}
+
 export interface LiveSnapshot {
   ts: number
   proxyRunning: boolean
@@ -70,4 +89,6 @@ export interface LiveSnapshot {
   overlayModelId: string | null
   /** 悬浮窗外观与交互状态 */
   overlay: OverlayState
+  /** ZCode 活动；空闲超时后为 null */
+  zcode: ZcodeActivity | null
 }

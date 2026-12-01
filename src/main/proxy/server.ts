@@ -8,6 +8,7 @@ import type { ApiFormat, ErrorKind, ModelCfg, Provider, RequestEvent } from '../
 import { FORMAT_MOUNT } from '../../shared/types'
 import * as cfg from '../store/config'
 import * as live from '../store/live'
+import * as zcode from '../store/zcode'
 import * as db from '../store/db'
 import * as repo from '../store/db/repo'
 import { dayKey } from '../../shared/date'
@@ -85,8 +86,26 @@ function readBody(req: IncomingMessage): Promise<Buffer> {
   })
 }
 
-function detectFormat(path: string): { format: ApiFormat; rest: string } | null {
-  for (const format of Object.keys(FORMAT_MOUNT) as ApiFormat[]) {
+function strOr(v: unknown): string | undefined {
+  return typeof v === 'string' && v.trim() ? v : undefined
+}
+
+/** 钩子体宽容一些：驼峰、Claude 风格蛇形都收 */
+function normalizeZcode(payload: unknown): zcode.ZcodeIncoming {
+  const p = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>
+  const todos = Array.isArray(p.todos) ? (p.todos as { content?: string; status?: string }[]) : undefined
+  return {
+    event: (strOr(p.event) ?? '') as zcode.ZcodeEventKind,
+    sessionId: strOr(p.sessionId) ?? strOr(p.session_id),
+    source: strOr(p.source),
+    tool: strOr(p.tool) ?? strOr(p.tool_name),
+    detail: strOr(p.detail),
+    prompt: strOr(p.prompt),
+    todos
+  }
+}
+
+function detectFormat(path: string): { format: ApiFormat; rest: string } | null {  for (const format of Object.keys(FORMAT_MOUNT) as ApiFormat[]) {
     const mount = FORMAT_MOUNT[format]
     if (path === mount || path.startsWith(`${mount}/`)) {
       return { format, rest: path.slice(mount.length) || '/' }
@@ -204,6 +223,40 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
         .filter((m) => m.enabled)
         .map((m) => m.alias)
     })
+    return
+  }
+
+  if (pathname === '/api/zcode/activity') {
+    if ((req.method ?? 'GET').toUpperCase() !== 'POST') {
+      fail(res, 405, '只接受 POST', 'not_found')
+      return
+    }
+    let raw: Buffer
+    try {
+      raw = await readBody(req)
+    } catch (err) {
+      fail(res, 413, err instanceof Error ? err.message : '读取请求体失败', 'network')
+      return
+    }
+    let payload: unknown
+    try {
+      payload = raw.length ? JSON.parse(raw.toString('utf8')) : {}
+    } catch {
+      fail(res, 400, '请求体不是合法 JSON', 'parse')
+      return
+    }
+    const applied = zcode.apply(normalizeZcode(payload))
+    if (!applied) {
+      fail(res, 400, '不认识的事件', 'parse')
+      return
+    }
+    try {
+      repo.recordZcodeEvent(db.get(), { ...applied, day: dayKey(applied.ts) })
+    } catch (err) {
+      applog.error('db', `ZCode 活动写入失败：${err instanceof Error ? err.message : String(err)}`)
+    }
+    res.statusCode = 204
+    res.end()
     return
   }
 

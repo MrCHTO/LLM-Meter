@@ -190,6 +190,30 @@ export function OverlayView(): JSX.Element {
             onChange={(showCost) => void patch({ overlayShowCost: showCost })}
           />
         </div>
+        <div className="setting-row">
+          <span>显示 ZCode 任务进度</span>
+          <Switch
+            checked={config.settings.overlay.showZcode}
+            onChange={(showZcode) => void patch({ overlayShowZcode: showZcode })}
+          />
+        </div>
+        <div className="setting-row">
+          <span>当前视图</span>
+          <div className="row nowrap">
+            <button
+              className={`btn sm${config.settings.overlay.taskView ? '' : ' on'}`}
+              onClick={() => void patch({ overlayTaskView: false })}
+            >
+              用量
+            </button>
+            <button
+              className={`btn sm${config.settings.overlay.taskView ? ' on' : ''}`}
+              onClick={() => void patch({ overlayTaskView: true })}
+            >
+              任务
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="card">
