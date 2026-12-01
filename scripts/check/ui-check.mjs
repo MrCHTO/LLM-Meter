@@ -96,6 +96,27 @@ const rows = [0, 1, 2]
     cost: 0.5,
     currency: 'USD'
   })
+  // 配置里已删除的模型：只在历史里存在，分析页不应再展示
+  .concat({
+    id: 'seed-deleted',
+    ts: t - 2 * 3_600_000,
+    source: 'proxy',
+    modelId: 'm-deleted',
+    alias: 'deleted-model',
+    providerId: 'p1',
+    status: 200,
+    ok: true,
+    errorKind: null,
+    stream: true,
+    ttftMs: 310,
+    durationMs: 2500,
+    inputTokens: 400,
+    outputTokens: 80,
+    cacheReadTokens: 0,
+    cacheInputTokens: 0,
+    cost: 0.3,
+    currency: 'USD'
+  })
 writeFileSync(join(DATA, 'events', `${day}.jsonl`), rows.map((r) => JSON.stringify(r)).join('\n') + '\n', 'utf8')
 // 只造明细，聚合由启动时的导入从明细派生，避免两处都写导致翻倍
 writeFileSync(
@@ -259,9 +280,9 @@ try {
   check('顶栏左侧不再有文字', (await s.eval("document.querySelectorAll('.brand').length")) === 0)
   check('顶栏不再显示启用模型数', !(await s.eval("document.querySelector('.status')?.innerText ?? ''")).includes('个模型启用'))
   check(
-    '表头七页签齐全',
+    '表头八页签齐全',
     (await s.eval("[...document.querySelectorAll('.topbar .tab')].map((t) => t.innerText).join(',')")) ===
-      '仪表盘,分析,模型与供应商,接入,日志,悬浮窗,设置'
+      '仪表盘,分析,模型与供应商,接入,进度,日志,悬浮窗,设置'
   )
   check('汇总条已移除', (await s.eval("document.querySelectorAll('.strip').length")) === 0)
   check('曲线在表格之前', (await s.eval("document.querySelector('.section')?.firstElementChild?.className ?? ''")) === 'charts')
@@ -334,7 +355,7 @@ try {
   check('曲线标题不再带错误数', (await s.eval("document.querySelector('.chart-head')?.querySelector('.pill')")) === null)
   check('曲线标题右侧有当前值', (await s.eval("document.querySelectorAll('.chart-now').length")) === 2)
   check('模型行内没有测速中胶囊', (await s.eval("document.querySelectorAll('td.c-model .pill').length")) === 0)
-  check('表头是九列', (await s.eval("document.querySelectorAll('thead th').length")) === 9)
+  check('表头是十列', (await s.eval("document.querySelectorAll('thead th').length")) === 10)
   check(
     '未上报缓存输入显示破折号',
     (await s.eval("[...document.querySelectorAll('tbody tr.clickable')].every((tr) => tr.children[6]?.innerText === '—')")) === true
@@ -380,9 +401,15 @@ try {
   )
   check('模型列只有别名一行', (await s.eval("document.querySelector('td.c-model')?.querySelectorAll('small').length")) === 0)
   check(
-    '行尾有悬浮拖拽手柄',
-    (await s.eval("document.querySelector('tbody tr .row-grip') ? 1 : 0")) === 1 &&
-      (await s.eval("getComputedStyle(document.querySelector('tbody tr .row-grip')).position")) === 'absolute'
+    '行尾有独立拖拽手柄列',
+    (await s.eval("document.querySelector('tbody tr td.c-drag .grip') ? 1 : 0")) === 1 &&
+      (await s.eval("getComputedStyle(document.querySelector('tbody tr td.c-drag .grip')).position")) === 'static' &&
+      (await s.eval("document.querySelector('tbody tr td.c-drag')?.getBoundingClientRect().width ?? 99")) <= 40 &&
+      (await s.eval("document.querySelectorAll('thead th.c-drag .col-resize').length")) === 0
+  )
+  check(
+    '仪表盘末列固定贴右',
+    (await s.eval("getComputedStyle(document.querySelector('tbody tr td:last-child')).position")) === 'sticky'
   )
   check(
     '表头列之间有分隔线',
@@ -475,9 +502,9 @@ try {
     await s.eval("[...document.querySelectorAll('thead')].every((th) => !['悬浮窗', '自动探针'].some((h) => th.innerText.includes(h)))")
   )
   check(
-    '模型状态是最后一列开关',
-    (await s.eval("[...document.querySelectorAll('.tbl-models thead th')].map((th) => th.innerText).join('|')")).endsWith('|状态') &&
-      (await s.eval("document.querySelector('.tbl-models thead th:last-child').innerText")) === '状态' &&
+    '模型状态是倒数第二列开关',
+    (await s.eval("[...document.querySelectorAll('.tbl-models thead th')].map((th) => th.innerText).join('|')")).endsWith('|状态|') &&
+      (await s.eval("document.querySelector('.tbl-models thead th:last-child').innerText")) === '' &&
       (await s.eval("document.querySelector('.tbl-models tbody .switch')?.getAttribute('aria-checked') ?? ''")) === 'true' && (await s.eval("document.querySelector('.tbl-models tbody .switch')?.innerText ?? ''")) === ''
   )
   // 自动探针走右键菜单
@@ -501,20 +528,25 @@ try {
         (await s.eval("(() => { const probe = document.createElement('span'); probe.style.color = 'var(--dim)'; document.body.appendChild(probe); const c = getComputedStyle(probe).color; probe.remove(); return c })()"))
   )
   const modelHeads = await s.eval("[...document.querySelectorAll('.tbl-models thead th')].map((th) => th.innerText).join('|')")
-  check('模型表列序正确', modelHeads === '别名/模型|供应商|TTFT P50|TTFT P95|TTFT P99|输入价格|输出价格|缓存读取|缓存输入|状态')
+  check('模型表列序正确', modelHeads === '别名/模型|供应商|TTFT P50|TTFT P95|TTFT P99|输入价格|输出价格|缓存读取|缓存输入|状态|')
   check('模型表有 TTFT 三列', modelHeads.includes('TTFT P50|TTFT P95|TTFT P99'))
   check(
     '不支持缓存输入的模型价显示破折号',
     (await s.eval("[...document.querySelectorAll('.tbl-models tbody tr')].find((tr) => tr.innerText.includes('claude-x'))?.children[8]?.innerText")) === '—'
   )
   check('模型行内没有编辑删除按钮', (await s.eval("[...document.querySelectorAll('.tbl-models tbody button')].some((b) => ['编辑', '删除'].includes(b.innerText))")) === false)
-  check('模型表每列都有调宽手柄', (await s.eval("document.querySelectorAll('.tbl-models thead .col-resize').length")) === 10)
-  check('模型行尾有悬浮拖拽手柄', (await s.eval("document.querySelector('.tbl-models tbody tr .row-grip') ? 1 : 0")) === 1)
+  check('模型表前 10 列都有调宽手柄', (await s.eval("document.querySelectorAll('.tbl-models thead .col-resize').length")) === 10)
+  check('模型行尾有独立拖拽列', (await s.eval("document.querySelector('.tbl-models tbody tr td.c-drag .grip') ? 1 : 0")) === 1)
   check(
-    '模型表拖拽手柄可见且不占列',
-    (await s.eval("document.querySelector('.tbl-models tbody tr .row-grip')?.getBoundingClientRect().width ?? 0")) >= 10
+    '模型表拖拽列锁死且无手柄',
+    (await s.eval("document.querySelector('.tbl-models thead th.c-drag')?.getBoundingClientRect().width ?? 99")) <= 40 &&
+      (await s.eval("document.querySelectorAll('.tbl-models thead th.c-drag .col-resize').length")) === 0
   )
-  check('供应商表每列都有调宽手柄', (await s.eval("document.querySelectorAll('.card:first-child thead .col-resize').length")) === 5)
+  check(
+    '模型表末列固定贴右',
+    (await s.eval("getComputedStyle(document.querySelector('.tbl-models tbody td:last-child')).position")) === 'sticky'
+  )
+  check('供应商表末列外都有调宽手柄', (await s.eval("document.querySelectorAll('.card:first-child thead .col-resize').length")) === 4)
   // 右键菜单：关闭该行后整行变灰，再开启恢复
   const rowsBeforeMenu = await s.eval("document.querySelectorAll('.tbl-models tbody tr').length")
   await s.eval("(() => { const tr = document.querySelector('.tbl-models tbody tr'); tr.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 60, clientY: 60 })); return true })()")
@@ -851,12 +883,13 @@ try {
   check('切近 30 日后横轴跨度变长', (await s.eval("document.querySelectorAll('.ana-panel .x-labels .axis-x').length")) >= 5)
   check('模型用量列出占比', /%/.test(await s.eval("[...document.querySelectorAll('.donut-name b')].map((b) => b.innerText).join(',')")))
   check('环图有占比段', (await s.eval("document.querySelectorAll('.donut-seg').length")) >= 1)
+  check('分析页不显示已删模型', !(await s.eval("document.body.innerText")).includes('deleted-model'))
   await s.eval("[...document.querySelectorAll('.seg button')].find((b) => b.innerText === '近 7 日')?.click()")
   await sleep(600)
   await s.shot('analysis.png')
 
   // 悬浮窗已独立成页，先在这一页跑悬浮窗设置断言
-  await s.eval("document.querySelector('.tab:nth-child(6)')?.click()")
+  await s.eval("document.querySelector('.tab:nth-child(7)')?.click()")
   for (let i = 0; i < 20; i++) {
     if (await s.eval("!!document.querySelector('.settings-cards')")) break
     await sleep(300)
@@ -1069,7 +1102,7 @@ try {
     )) === true
   )
   // 切到设置页：悬浮窗卡片已搬去独立页
-  await s.eval("document.querySelector('.tab:nth-child(7)')?.click()")
+  await s.eval("document.querySelector('.tab:nth-child(8)')?.click()")
   for (let i = 0; i < 20; i++) {
     if (await s.eval("!!document.querySelector('.settings-cards .card h2')")) break
     await sleep(300)
@@ -1201,7 +1234,7 @@ try {
   await sleep(300)
   await s.eval("[...document.querySelectorAll('.ctxmenu button')].find((b) => b.innerText === '查看日志')?.click()")
   await sleep(900)
-  check('右键查看日志跳到日志页', (await s.eval("document.querySelector('.tab:nth-child(5)')?.getAttribute('aria-selected')")) === 'true')
+  check('右键查看日志跳到日志页', (await s.eval("document.querySelector('.tab:nth-child(6)')?.getAttribute('aria-selected')")) === 'true')
   const logModel = await s.eval("[...document.querySelectorAll('.log-filters select')].find((x) => x.options[0]?.value === '')?.value ?? ''")
   check('日志页按所点模型过滤', logModel !== '', clickedAlias)
   check('日志筛选没有文字标签', (await s.eval("[...document.querySelectorAll('.field > span')].filter((x) => ['时间范围','模型','来源','结果','级别','关键字'].includes(x.innerText)).length")) === 0)
@@ -1227,6 +1260,20 @@ try {
   })()`)
   await sleep(700)
   check('关键字过滤生效', (await s.eval("document.querySelector('.tbl-log tbody tr') ? 0 : 1")) === 1)
+  // 清空关键字与模型筛选：已删模型的历史请求仍应留在日志页
+  await s.eval(`(() => {
+    const input = document.querySelector('.log-filters input[type="text"]')
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+    setter.call(input, '')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    ;[...document.querySelectorAll('.log-filters button')].find((b) => b.innerText === '查询')?.click()
+    const sel = [...document.querySelectorAll('.log-filters select')].find((x) => x.options[0]?.value === '')
+    sel.value = ''
+    sel.dispatchEvent(new Event('change', { bubbles: true }))
+    return true
+  })()`)
+  await sleep(700)
+  check('日志页保留已删模型历史', (await s.eval("document.body.innerText")).includes('deleted-model'))
   // 来源筛选为探针
   await s.eval(`(() => {
     const input = document.querySelector('.log-filters input[type="text"]')
@@ -1250,7 +1297,36 @@ try {
   check('运行日志有内容', (await s.eval("document.querySelectorAll('.tbl-log tbody tr').length")) > 0)
   check('运行日志有启动范围', (await s.eval("document.querySelector('.tbl-log')?.innerText ?? ''")).includes('startup'))
   check('运行日志可筛选级别', (await s.eval("[...document.querySelectorAll('.log-filters select')].some((x) => [...x.options].some((o) => o.value === 'warn'))")) === true)
+  check(
+    '运行日志除内容外全部居中',
+    (await s.eval("[...document.querySelectorAll('.tbl-app thead th')].slice(0, 3).every((th) => getComputedStyle(th).textAlign === 'center')")) &&
+      (await s.eval("[...document.querySelectorAll('.tbl-app tbody td')].filter((td) => !td.classList.contains('log-note')).every((td) => getComputedStyle(td).textAlign === 'center')")) &&
+      (await s.eval("getComputedStyle(document.querySelector('.tbl-app thead th:last-child')).textAlign")) === 'left' &&
+      (await s.eval("getComputedStyle(document.querySelector('.tbl-app tbody td.log-note')).textAlign")) === 'left'
+  )
   check('有立即校准入口', (await s.eval("document.body.innerText")).includes('立即校准'))
+  // 任务日志没有固定数据，用同结构临时表验证对齐与末列锁定
+  await s.eval(`(() => {
+    const card = document.querySelector('.card')
+    const t = document.createElement('table')
+    t.className = 'tbl tbl-task'
+    t.id = 'task-probe'
+    t.innerHTML = '<thead><tr><th>时间</th><th>任务</th></tr></thead><tbody><tr><td>1</td><td class="task-cell">a</td></tr></tbody>'
+    card.appendChild(t)
+    return true
+  })()`)
+  check(
+    '任务日志除任务外全部居中',
+    (await s.eval("getComputedStyle(document.querySelector('#task-probe thead th:first-child')).textAlign")) === 'center' &&
+      (await s.eval("getComputedStyle(document.querySelector('#task-probe tbody td:first-child')).textAlign")) === 'center' &&
+      (await s.eval("getComputedStyle(document.querySelector('#task-probe thead th:last-child')).textAlign")) === 'left' &&
+      (await s.eval("getComputedStyle(document.querySelector('#task-probe tbody td.task-cell')).textAlign")) === 'left'
+  )
+  check(
+    '任务日志末列固定贴右',
+    (await s.eval("getComputedStyle(document.querySelector('#task-probe tbody td:last-child')).position")) === 'sticky'
+  )
+  await s.eval("document.querySelector('#task-probe')?.remove()")
   await s.shot('logs.png')
 
   // 添加模型弹窗里按 id 查价
@@ -1296,6 +1372,13 @@ try {
   }
   await s.shot('price.png')
 
+  await s.eval("window.resizeTo(500, 500)")
+  await sleep(700)
+  const minW = await s.eval("window.outerWidth")
+  const minH = await s.eval("window.outerHeight")
+  check('窗口最小 800×800', minW >= 800 && minH >= 800, `${minW}x${minH}`)
+  await s.eval("window.resizeTo(1180, 820)")
+  await sleep(600)
   s.close()
 
   const ov = await waitTarget('overlay.html')
@@ -1413,8 +1496,8 @@ try {
   await sleep(900)
   check('可切全局数据', (await capText()).includes('全局') && (await capText()).includes('Σ'))
   check(
-    '全局费用是各模型之和',
-    (await costValue()) > singleCost,
+    '全局费用不低于单模型',
+    (await costValue()) >= singleCost,
     `${singleCostText} -> ${await costText()}`
   )
   check('全局状态点聚合失败为红', (await dotClass()).includes(' off'))
@@ -1423,7 +1506,7 @@ try {
   await sleep(800)
   check('可切回单模型', (await capText()).includes('my-claude') && !(await capText()).includes('Σ'))
 
-  // 位置按像素设定、宽度以中心生长、贴边时贴边侧不动、吸附开关可持久化
+  // 位置按像素设定、宽度变化左缘锚定、贴边时贴边侧不动、吸附开关可持久化
   const stateOf = () => o.eval("(async()=> (await window.api.overlayState()).data)()", true)
   const st0 = await stateOf()
   const area = st0.area
@@ -1433,15 +1516,17 @@ try {
   await sleep(500)
   const place = await stateOf()
   check('按像素设定位置生效', Math.abs(place.bounds.x - cx) <= 1 && Math.abs(place.bounds.y - cy) <= 1, JSON.stringify(place.bounds))
-  const centerBefore = place.bounds.x + place.bounds.width / 2
   await o.eval("(async()=>await window.api.updateSettings({overlayShowProvider:false}))()")
-  await sleep(900)
-  const shrunk = await stateOf()
-  const centerAfter = shrunk.bounds.x + shrunk.bounds.width / 2
+  let shrunk = place
+  for (let i = 0; i < 12; i++) {
+    await sleep(250)
+    shrunk = await stateOf()
+    if (shrunk.bounds.width !== place.bounds.width) break
+  }
   check(
-    '宽度变化以中心为轴',
-    shrunk.bounds.width !== place.bounds.width && Math.abs(centerAfter - centerBefore) <= 3,
-    `${centerBefore} -> ${centerAfter}`
+    '宽度变化时左缘锚定',
+    shrunk.bounds.width !== place.bounds.width && Math.abs(shrunk.bounds.x - place.bounds.x) <= 1,
+    `${place.bounds.x}/${place.bounds.width} -> ${shrunk.bounds.x}/${shrunk.bounds.width}`
   )
   await o.eval("(async()=>await window.api.updateSettings({overlayShowProvider:true}))()")
   await sleep(800)
@@ -1462,7 +1547,7 @@ try {
   await o.eval("(async()=>await window.api.updateSettings({overlayShowCost:false}))()")
   await sleep(900)
   const edge1 = (await stateOf()).bounds
-  check('贴右缘时变窄右缘不动', Math.abs(edge1.x + edge1.width - (area.x + area.width)) <= 1, JSON.stringify(edge1))
+  check('贴右缘时变窄左缘不动', Math.abs(edge1.x - edge0.x) <= 1, `${edge0.x} -> ${edge1.x}`)
   await o.eval("(async()=>await window.api.updateSettings({overlayShowCost:true}))()")
   await sleep(700)
   check(

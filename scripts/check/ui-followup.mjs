@@ -304,9 +304,9 @@ try {
   check('断连模型行不再整行变灰', (await s.eval(`${rowOf('dead-model')}?.classList.contains('row-dead')`)) === false)
   const resizerSpread = async (table) =>
     (await s.eval(`document.querySelectorAll('${table} thead .col-resize').length`)) ===
-    (await s.eval(`document.querySelectorAll('${table} thead th').length`))
-  check('模型表每列都能调宽', await resizerSpread('.tbl-models'))
-  check('供应商表每列都能调宽', await resizerSpread('.card:first-child table'))
+    (await s.eval(`document.querySelectorAll('${table} thead th').length`)) - 1
+  check('模型表除末列外都能调宽', await resizerSpread('.tbl-models'))
+  check('供应商表除末列外都能调宽', await resizerSpread('.card:first-child table'))
   // 让存活模型成功一次，点变绿
   await s.eval("(async () => await window.api.runProbe('m1'))()", true)
   for (let i = 0; i < 30; i++) {
@@ -341,9 +341,9 @@ try {
     (await s.eval("getComputedStyle(document.querySelector('.access-half:last-child')).borderLeftWidth")) === '0px'
   )
   check(
-    '接入 Token 表每列都能调宽',
+    '接入 Token 表除末列外都能调宽',
     (await s.eval("document.querySelectorAll('.tbl-access thead .col-resize').length")) ===
-      (await s.eval("document.querySelectorAll('.tbl-access thead th').length"))
+      (await s.eval("document.querySelectorAll('.tbl-access thead th').length")) - 1
   )
   // 所有列表的表头右键都能打开「自动适应列宽」
   for (let i = 0; i < 6; i++) {
@@ -414,7 +414,7 @@ try {
   )
 
   // 5. 悬浮窗页与模型弹窗：全部勾选框都是椭圆开关
-  await s.eval("document.querySelector('.tab:nth-child(6)')?.click()")
+  await s.eval("document.querySelector('.tab:nth-child(7)')?.click()")
   await sleep(700)
   check('悬浮窗页没有原生勾选框', (await s.eval("document.querySelectorAll('input[type=checkbox]').length")) === 0)
   check('悬浮窗页每行开关都是椭圆按钮', (await s.eval("document.querySelectorAll('.setting-row .switch[role=switch]').length")) >= 5)
@@ -488,7 +488,7 @@ try {
   await s.eval("document.querySelector('.tab:nth-child(1)')?.click()")
   await sleep(700)
   await pickRange('month')
-  await s.eval("document.querySelector('.tab:nth-child(6)')?.click()")
+  await s.eval("document.querySelector('.tab:nth-child(7)')?.click()")
   await sleep(600)
   await s.eval("document.querySelector('.tab:nth-child(1)')?.click()")
   await sleep(800)
@@ -503,7 +503,7 @@ try {
     "(() => { const sel = [...document.querySelectorAll('.card select')][1]; const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; set.call(sel, 'cost'); sel.dispatchEvent(new Event('change', { bubbles: true })) })()"
   )
   await sleep(500)
-  await s.eval("document.querySelector('.tab:nth-child(6)')?.click()")
+  await s.eval("document.querySelector('.tab:nth-child(7)')?.click()")
   await sleep(600)
   await s.eval("document.querySelector('.tab:nth-child(2)')?.click()")
   await sleep(900)
@@ -516,7 +516,7 @@ try {
   check('分析指标切页后保留', (await s.eval("[...document.querySelectorAll('.card select')][1]?.value")) === 'cost')
 
   // 日志页：子页签与级别
-  await s.eval("document.querySelector('.tab:nth-child(5)')?.click()")
+  await s.eval("document.querySelector('.tab:nth-child(6)')?.click()")
   await sleep(900)
   await s.eval("[...document.querySelectorAll('.card .tab')].find((b) => b.innerText === '运行日志')?.click()")
   await sleep(500)
@@ -524,9 +524,9 @@ try {
     "(() => { const sel = [...document.querySelectorAll('.log-filters select')].find((x) => [...x.options].some((o) => o.value === 'warn')); if (sel) { sel.value = 'warn'; sel.dispatchEvent(new Event('change', { bubbles: true })) } })()"
   )
   await sleep(500)
-  await s.eval("document.querySelector('.tab:nth-child(6)')?.click()")
+  await s.eval("document.querySelector('.tab:nth-child(7)')?.click()")
   await sleep(600)
-  await s.eval("document.querySelector('.tab:nth-child(5)')?.click()")
+  await s.eval("document.querySelector('.tab:nth-child(6)')?.click()")
   await sleep(900)
   check(
     '日志子页签切页后保留',
