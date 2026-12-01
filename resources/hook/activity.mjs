@@ -57,7 +57,8 @@ function parse() {
     /* 非 JSON 就当空 */
   }
   const ev = ARG_EVENT || firstString(payload, ['hook_event_name', 'hookEventName', 'event']) || ''
-  const toolInput = payload.tool_input ?? payload.toolInput ?? {}
+  // ZCode/Claude 用 tool_input，Copilot 用 toolArgs
+  const toolInput = payload.tool_input ?? payload.toolInput ?? payload.toolArgs ?? payload.tool_args ?? {}
 
   const body = {
     event: ev,
@@ -69,7 +70,7 @@ function parse() {
   }
 
   if (ev === 'PreToolUse') {
-    body.detail = firstString(toolInput, ['file_path', 'path', 'command', 'pattern', 'url', 'description'])
+    body.detail = firstString(toolInput, ['file_path', 'path', 'command', 'pattern', 'url', 'description', 'summary'])
     if (body.tool === 'TodoWrite' && Array.isArray(toolInput.todos)) {
       body.todos = toolInput.todos.slice(0, 12).map((t) => ({
         content: clip(t?.content),
