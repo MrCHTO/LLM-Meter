@@ -9,13 +9,6 @@ const PAGE_SIZE = 100
 
 type Preset = '1h' | '24h' | '7d' | 'custom'
 
-const PRESETS: { id: Preset; label: string }[] = [
-  { id: '1h', label: '1 小时' },
-  { id: '24h', label: '24 小时' },
-  { id: '7d', label: '7 天' },
-  { id: 'custom', label: '自定义' }
-]
-
 function localInput(ms: number): string {
   const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60_000)
   return d.toISOString().slice(0, 16)
@@ -123,62 +116,58 @@ export function TaskLogs(): JSX.Element {
   return (
     <>
       <div className="row log-filters">
-          <div className="row nowrap">
-            {PRESETS.map((p) => (
-              <button
-                key={p.id}
-                className={`btn sm${preset === p.id ? ' on' : ''}`}
-                aria-pressed={preset === p.id}
-                onClick={() => setPreset(p.id)}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-          {preset === 'custom' ? (
-            <div className="row nowrap">
-              <input
-                type="datetime-local"
-                value={customFrom}
-                onChange={(e) => setCustomFrom(e.target.value)}
-                aria-label="开始时间"
-              />
-              <span className="muted">至</span>
-              <input
-                type="datetime-local"
-                value={customTo}
-                onChange={(e) => setCustomTo(e.target.value)}
-                aria-label="结束时间"
-              />
-            </div>
-          ) : null}
-          <select
-            value={source}
-            aria-label="来源软件"
-            onChange={(e) => setSource(e.target.value)}
-          >
-            <option value="all">全部来源</option>
+        <label className="field w-sm">
+          <select value={preset} onChange={(e) => {
+              setPreset(e.target.value as Preset)
+              setPage(1)
+            }}>
+            <option value="1h">最近 1 小时</option>
+            <option value="24h">最近 24 小时</option>
+            <option value="7d">最近 7 天</option>
+            <option value="custom">自定义</option>
+          </select>
+        </label>
+        {preset === 'custom' ? (
+          <>
+            <label className="field">
+              <span>从</span>
+              <input type="datetime-local" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} />
+            </label>
+            <label className="field">
+              <span>到</span>
+              <input type="datetime-local" value={customTo} onChange={(e) => setCustomTo(e.target.value)} />
+            </label>
+          </>
+        ) : null}
+        <label className="field w-sm">
+          <select value={source} onChange={(e) => {
+              setSource(e.target.value)
+              setPage(1)
+            }}>
+            <option value="all">全部</option>
             {sources.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
             ))}
           </select>
-          <div className="row nowrap" style={{ flex: 1, minWidth: 220 }}>
+        </label>
+        <label className="field grow">
+          <div className="row nowrap">
             <input
               type="text"
-              placeholder="搜索会话、目录、任务…"
+              className="grow"
+              placeholder="会话、目录、任务"
               value={keywordInput}
               onChange={(e) => setKeywordInput(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  setKeyword(keywordInput)
-                  setApplied((n) => n + 1)
-                }
+                if (e.key !== 'Enter') return
+                setKeyword(keywordInput)
+                setApplied((n) => n + 1)
               }}
             />
             <button
-              className="btn sm"
+              className="btn"
               onClick={() => {
                 setKeyword(keywordInput)
                 setApplied((n) => n + 1)
@@ -187,7 +176,8 @@ export function TaskLogs(): JSX.Element {
               查询
             </button>
           </div>
-        </div>
+        </label>
+      </div>
 
         {loading && !result ? <div className="empty">读取中…</div> : null}
         {result && result.rows.length === 0 ? <div className="empty">没有符合条件的任务记录</div> : null}
