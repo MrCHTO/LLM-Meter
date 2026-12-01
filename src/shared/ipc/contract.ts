@@ -109,6 +109,7 @@ export interface IpcMethods {
   logApps: { args: [query: LogQuery]; result: LogPage<AppLog> }
   logTasks: { args: [query: ZcodeTaskQuery]; result: LogPage<ZcodeTaskLog> }
   logTaskRemarks: { args: []; result: string[] }
+  openHookDir: { args: []; result: boolean }
   openDataDir: { args: []; result: boolean }
   backup: { args: []; result: string }
   exportDaily: { args: []; result: number }
@@ -153,6 +154,7 @@ export const CHANNEL_OF = {
   updateZcodeToken: CH.zcodeTokenUpdate,
   logTasks: CH.logTasks,
   logTaskRemarks: CH.logTaskRemarks,
+  openHookDir: CH.openHookDir,
   deleteToken: CH.tokenDelete,
   updateToken: CH.tokenUpdate,
   refreshRate: CH.rateRefresh,

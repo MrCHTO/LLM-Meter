@@ -50,6 +50,7 @@ const api: IpcApi = {
   logApps: (query) => invoke('logApps', query),
   logTasks: (query) => invoke('logTasks', query),
   logTaskRemarks: () => invoke('logTaskRemarks'),
+  openHookDir: () => invoke('openHookDir'),
   openDataDir: () => invoke('openDataDir'),
   backup: () => invoke('backup'),
   exportDaily: () => invoke('exportDaily'),

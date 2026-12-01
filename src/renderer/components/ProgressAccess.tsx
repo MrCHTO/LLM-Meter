@@ -18,7 +18,7 @@ export function ProgressAccess(): JSX.Element {
   /** 正在改备注的 token；null 表示新建 */
   const [editing, setEditing] = useState<string | null>(null)
   const { ask, confirmProps } = useConfirm()
-  const cols = useColumnWidths('progress-tokens', [120, 150, 300, 180])
+  const cols = useColumnWidths('progress-tokens', [140, 170, 110, 180])
   const script = config.hookScript
   const commandOf = (token: string): string => `node "${script}" ${token}`
 
@@ -78,18 +78,17 @@ export function ProgressAccess(): JSX.Element {
           给每个软件生成一条专用凭证，把「命令」列整行粘进对应软件的钩子配置。凭证与接入页的代理 token
           相互独立，吊销任意一条只影响它自己；任务历史按备注作为来源过滤。
         </p>
-        <dl className="kv kv-wide">
-          <dt>脚本</dt>
-          <dd>
-            <span className="copy-text mono" onClick={() => void copy(script)}>
-              {script}
-            </span>
-          </dd>
-          <dt>命令模板</dt>
-          <dd>
-            <span className="mono">node "{script}" zc-…</span>
-          </dd>
-        </dl>
+        <div className="row nowrap" style={{ gap: 8, marginTop: 4 }}>
+          <button className="btn sm" onClick={() => void window.api.openHookDir()}>
+            打开脚本目录
+          </button>
+          <button className="btn sm" onClick={() => void copy(`node "${script}"`)}>
+            复制通用命令
+          </button>
+          <span className="muted">
+            通用命令不带凭证，需要时在末尾补上对应软件的 zc- token
+          </span>
+        </div>
       </div>
 
       <div className="card">
@@ -133,9 +132,9 @@ export function ProgressAccess(): JSX.Element {
                   </span>
                 </td>
                 <td>
-                  <span className="copy-text mono" title="点击复制命令" onClick={() => void copy(commandOf(t.token))}>
-                    {commandOf(t.token)}
-                  </span>
+                  <button className="btn sm" onClick={() => void copy(commandOf(t.token))}>
+                    复制命令
+                  </button>
                 </td>
                 <td className="mono">{new Date(t.createdAt).toLocaleString()}</td>
               </tr>

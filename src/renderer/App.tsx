@@ -18,7 +18,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'analysis', label: '分析' },
   { id: 'models', label: '模型与供应商' },
   { id: 'access', label: '接入' },
-  { id: 'progress', label: '进度接入' },
+  { id: 'progress', label: '进度' },
   { id: 'logs', label: '日志' },
   { id: 'tasks', label: '任务历史' },
   { id: 'overlay', label: '悬浮窗' },

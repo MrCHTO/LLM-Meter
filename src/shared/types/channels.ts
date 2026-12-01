@@ -31,6 +31,7 @@ export const CH = {
   logApps: 'log:apps',
   logTasks: 'log:tasks',
   logTaskRemarks: 'log:taskRemarks',
+  openHookDir: 'app:openHookDir',
   openDataDir: 'app:openDataDir',
   backup: 'app:backup',
   exportDaily: 'app:exportDaily',

@@ -3,6 +3,9 @@ import * as cfg from '../store/config'
 import * as db from '../store/db'
 import * as repo from '../store/db/repo'
 import * as token from '../security/token'
+import { dirname } from 'node:path'
+import { shell } from 'electron'
+import { hookScriptPath } from '../store/paths'
 import { handle, logQuery, wrap } from './shared'
 
 function cleanRemark(input: string): string {
@@ -66,4 +69,12 @@ export function register(): void {
   )
 
   handle('logTaskRemarks', wrap(() => repo.zcodeTokenRemarks(db.get())))
+
+  handle(
+    'openHookDir',
+    wrap(async () => {
+      await shell.openPath(dirname(hookScriptPath()))
+      return true
+    })
+  )
 }
