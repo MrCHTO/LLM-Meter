@@ -191,7 +191,7 @@ export function OverlayView(): JSX.Element {
           />
         </div>
         <div className="setting-row">
-          <span>显示 ZCode 任务进度</span>
+          <span>显示进度</span>
           <Switch
             checked={config.settings.overlay.showZcode}
             onChange={(showZcode) => void patch({ overlayShowZcode: showZcode })}

@@ -73,14 +73,16 @@ export function ProgressAccess(): JSX.Element {
   return (
     <div className="section">
       <div className="card">
-        <h2>钩子接入</h2>
-        <div className="row nowrap" style={{ gap: 8 }}>
-          <button className="btn sm" onClick={() => void window.api.openHookDir()}>
-            打开脚本目录
-          </button>
-          <button className="btn sm" onClick={() => void copy(`node "${script}"`)}>
-            复制通用命令
-          </button>
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <h2 style={{ margin: 0 }}>钩子接入</h2>
+          <div className="row nowrap" style={{ gap: 8 }}>
+            <button className="btn sm" onClick={() => void window.api.openHookDir()}>
+              打开脚本目录
+            </button>
+            <button className="btn sm" onClick={() => void copy(`node "${script}"`)}>
+              复制通用命令
+            </button>
+          </div>
         </div>
       </div>
 
