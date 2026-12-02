@@ -399,6 +399,11 @@ try {
     (await s.eval("getComputedStyle(document.querySelector('th.c-url')).textAlign")) === 'center' &&
       (await s.eval("getComputedStyle(document.querySelector('td.c-url')).textAlign")) === 'center'
   )
+  check(
+    '模型列只居中表头',
+    (await s.eval("getComputedStyle(document.querySelector('th.c-model')).textAlign")) === 'center' &&
+      (await s.eval("getComputedStyle(document.querySelector('td.c-model')).textAlign")) === 'left'
+  )
   check('模型列只有别名一行', (await s.eval("document.querySelector('td.c-model')?.querySelectorAll('small').length")) === 0)
   const dragCellInfo = await s.eval(
     "JSON.stringify({ grip: !!document.querySelector('tbody tr td.c-drag .grip'), tdPos: getComputedStyle(document.querySelector('tbody tr td.c-drag')).position, w: document.querySelector('tbody tr td.c-drag')?.getBoundingClientRect().width ?? 99, handles: document.querySelectorAll('thead th.c-drag .col-resize').length })"
@@ -545,6 +550,13 @@ try {
   )
   const modelHeads = await s.eval("[...document.querySelectorAll('.tbl-models thead th')].map((th) => th.innerText).join('|')")
   check('模型表列序正确', modelHeads === '别名/模型|供应商|TTFT P50|TTFT P95|TTFT P99|输入价格|输出价格|缓存读取|缓存输入|状态|')
+  check(
+    '别名列只居中表头、供应商整列居中',
+    (await s.eval("getComputedStyle(document.querySelector('.tbl-models thead th:nth-child(1)')).textAlign")) === 'center' &&
+      (await s.eval("getComputedStyle(document.querySelector('.tbl-models tbody td:nth-child(1)')).textAlign")) === 'left' &&
+      (await s.eval("getComputedStyle(document.querySelector('.tbl-models thead th:nth-child(2)')).textAlign")) === 'center' &&
+      (await s.eval("getComputedStyle(document.querySelector('.tbl-models tbody td:nth-child(2)')).textAlign")) === 'center'
+  )
   check('模型表有 TTFT 三列', modelHeads.includes('TTFT P50|TTFT P95|TTFT P99'))
   check(
     '不支持缓存输入的模型价显示破折号',
@@ -684,7 +696,7 @@ try {
     await s.eval("[...document.querySelectorAll('.toast')].map((t) => t.innerText).join(' ')")
   )
   check('token 是 sk- 加十六进制', (await s.eval("(async () => (await window.api.config()).data.settings.tokens.every((t) => /^sk-[0-9a-f]{32}$/.test(t.token)))()", true)) === true)
-  check('token 列表全部左对齐', (await s.eval("[...document.querySelectorAll('.tbl-access th, .tbl-access td')].every((n) => getComputedStyle(n).textAlign === 'left')")) === true)
+  check('token 列表全部居中', (await s.eval("[...document.querySelectorAll('.tbl-access th, .tbl-access td')].every((n) => getComputedStyle(n).textAlign === 'center')")) === true)
   check('token 行内没有删除按钮', (await s.eval("[...document.querySelectorAll('.tbl-access tbody button')].length")) === 0)
   // 行右键：修改备注、删除
   await s.eval("(() => { const tr = [...document.querySelectorAll('.tbl-access tbody tr')].find((r) => r.innerText.includes('测试备注')); tr.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 80, clientY: 80 })); return true })()")
@@ -1320,10 +1332,9 @@ try {
   check('运行日志有启动范围', (await s.eval("document.querySelector('.tbl-log')?.innerText ?? ''")).includes('startup'))
   check('运行日志可筛选级别', (await s.eval("[...document.querySelectorAll('.log-filters select')].some((x) => [...x.options].some((o) => o.value === 'warn'))")) === true)
   check(
-    '运行日志除内容外全部居中',
-    (await s.eval("[...document.querySelectorAll('.tbl-app thead th')].slice(0, 3).every((th) => getComputedStyle(th).textAlign === 'center')")) &&
+    '运行日志表头全居中、内容值仍左',
+    (await s.eval("[...document.querySelectorAll('.tbl-app thead th')].every((th) => getComputedStyle(th).textAlign === 'center')")) &&
       (await s.eval("[...document.querySelectorAll('.tbl-app tbody td')].filter((td) => !td.classList.contains('log-note')).every((td) => getComputedStyle(td).textAlign === 'center')")) &&
-      (await s.eval("getComputedStyle(document.querySelector('.tbl-app thead th:last-child')).textAlign")) === 'left' &&
       (await s.eval("getComputedStyle(document.querySelector('.tbl-app tbody td.log-note')).textAlign")) === 'left'
   )
   check('有立即校准入口', (await s.eval("document.body.innerText")).includes('立即校准'))
@@ -1357,10 +1368,9 @@ try {
     return true
   })()`)
   check(
-    '任务日志除任务外全部居中',
-    (await s.eval("getComputedStyle(document.querySelector('#task-probe thead th:first-child')).textAlign")) === 'center' &&
-      (await s.eval("getComputedStyle(document.querySelector('#task-probe tbody td:first-child')).textAlign")) === 'center' &&
-      (await s.eval("getComputedStyle(document.querySelector('#task-probe thead th:last-child')).textAlign")) === 'left' &&
+    '任务日志表头全居中、任务值仍左',
+    (await s.eval("[...document.querySelectorAll('#task-probe thead th')].every((th) => getComputedStyle(th).textAlign === 'center')")) &&
+      (await s.eval("[...document.querySelectorAll('#task-probe tbody td')].filter((td) => !td.classList.contains('task-cell')).every((td) => getComputedStyle(td).textAlign === 'center')")) &&
       (await s.eval("getComputedStyle(document.querySelector('#task-probe tbody td.task-cell')).textAlign")) === 'left'
   )
   check(
@@ -1388,6 +1398,10 @@ try {
   })()`)
   const progress = JSON.parse(progressRow)
   check('进度页标题与按钮同一行且按钮靠右', progress.ok && progress.sameLine && progress.right && progress.row, progressRow)
+  check(
+    '进度凭证表全部居中',
+    (await s.eval("[...document.querySelectorAll('.tbl-access th, .tbl-access td')].every((n) => getComputedStyle(n).textAlign === 'center')")) === true
+  )
 
   // 添加模型弹窗里按 id 查价
   await s.eval("document.querySelector('.tab:nth-child(3)').click()")

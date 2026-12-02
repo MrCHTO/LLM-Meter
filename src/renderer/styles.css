@@ -1243,11 +1243,19 @@ tr.open > td {
   text-align: center;
 }
 
-.tbl-models th:nth-child(1),
-.tbl-models td:nth-child(1),
-.tbl-models th:nth-child(2),
-.tbl-models td:nth-child(2) {
-  text-align: left;
+/* 模型表别名列只居中表头，值仍左；供应商整列居中 */
+table.tbl-models thead th:nth-child(1) {
+  text-align: center;
+}
+
+table.tbl-models thead th:nth-child(2),
+table.tbl-models tbody td:nth-child(2) {
+  text-align: center;
+}
+
+/* 仪表盘模型列只居中表头 */
+.tbl th.c-model {
+  text-align: center;
 }
 
 .pick,
@@ -1609,24 +1617,15 @@ table.tbl-request td,
   text-align: center;
 }
 
-/* 运行日志：除内容外全部居中（含表头） */
+/* 运行与任务日志：所有表头居中，内容与任务的值仍左 */
 table.tbl-app th,
-table.tbl-app td {
-  text-align: center;
-}
-
-table.tbl-app th:last-child,
-table.tbl-app td.log-note {
-  text-align: left;
-}
-
-/* 任务日志：除任务外全部居中（含表头） */
+table.tbl-app td,
 table.tbl-task th,
 table.tbl-task td {
   text-align: center;
 }
 
-table.tbl-task th:last-child,
+table.tbl-app td.log-note,
 table.tbl-task td.task-cell {
   text-align: left;
 }
@@ -1635,7 +1634,6 @@ table.tbl-task td.task-cell {
   max-width: 280px;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-align: left;
 }
 
 .log-pager {
@@ -1689,9 +1687,11 @@ table.tbl-task td.task-cell {
   user-select: all;
 }
 
-.tbl-access th,
-.tbl-access td {
-  text-align: left;
+table.tbl-access th,
+table.tbl-access td,
+table.tbl-access thead th:nth-child(2),
+.tbl-access tbody td:nth-child(2) {
+  text-align: center;
 }
 
 .copy-text:hover {
