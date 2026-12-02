@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import type { LiveSnapshot, ZcodeTodo } from '../shared/types'
 import { OVERLAY_EFFECT_PAD } from '../shared/overlay'
 import { fmtMoney } from '../shared/format'
+import { actionText as actionTextOf } from '../shared/action'
 import './styles.css'
 
 /** 环几何：外径 24、内嵌居中于左帽圆心（16px），点 8px；收圆目标宽度仍取胶囊高度 */
@@ -16,27 +17,6 @@ const later = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 const played = (a: Animation): Promise<void> => new Promise((r) => (a.onfinish = () => r()))
 
 type View = 'usage' | 'task'
-
-/** 工具名转可读动作；sql 的 detail 已是归类文案，直接用 */
-const TOOL_LABEL: Record<string, string> = {
-  Edit: '编辑',
-  Write: '写入',
-  Read: '读取',
-  Bash: '命令',
-  powershell: '命令',
-  Glob: '查找',
-  Grep: '搜索',
-  web_fetch: '抓取',
-  web_search: '搜索',
-  tool_search_tool: '查找工具',
-  task_complete: '收尾'
-}
-
-function actionTextOf(action: { tool: string; detail: string | null }): string {
-  const label = TOOL_LABEL[action.tool] ?? action.tool
-  if (action.tool === 'sql') return action.detail ?? '查询'
-  return action.detail ? `${label} ${action.detail}` : label
-}
 
 /** 一段文字：放不下就头尾相接循环，放得下就静止居中 */
 function Marquee(props: { text: string; className: string }): JSX.Element {
@@ -261,7 +241,7 @@ function Capsule(): JSX.Element {
   const taskText = todos.length === 0 ? '暂无任务' : doneAll ? '全部完成' : (currentTodo?.text ?? '暂无任务')
   // 最近一次工具动作，10 秒过期；没有清单时由动作单独占位
   const action = showZcode ? (snapshot?.zcode?.active?.action ?? null) : null
-  const actionText = action ? actionTextOf(action) : null
+  const actionText = action ? actionTextOf(action.tool, action.detail) : null
   const showTaskText = todos.length > 0 || !actionText
   const activeIndex = sessions.findIndex((s) => s.sessionId === activeSession)
   const sessionNo = activeIndex >= 0 ? activeIndex + 1 : 0

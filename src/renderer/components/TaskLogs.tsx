@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp } from '../state/AppState'
 import type { LogPage, ZcodeTaskLog, ZcodeTaskQuery } from '../../shared/types'
 import { fmtClock, dayKey } from '../../shared/date'
+import { actionText } from '../../shared/action'
 import { useColumnWidths } from '../columns'
 import { useStoredState } from '../lib/useStoredState'
 
@@ -46,12 +47,13 @@ function sessionLabel(row: ZcodeTaskLog): string {
   return dir ?? row.sessionId.slice(0, 8)
 }
 
-/** 任务列：done/总数 + 当前项；无清单显 — */
-function taskSummary(row: ZcodeTaskLog): string {
-  if (row.todos.length === 0) return '—'
+/** 任务列：清单摘要 + 当次工具动作；工具调用行没有清单时只显示动作 */
+function taskParts(row: ZcodeTaskLog): { base: string | null; action: string | null } {
   const done = row.todos.filter((t) => t.status === 'done').length
   const now = row.todos.find((t) => t.status === 'now')
-  return `${done}/${row.todos.length}${now ? ` · ${now.text}` : ''}`
+  const base = row.todos.length === 0 ? null : `${done}/${row.todos.length}${now ? ` · ${now.text}` : ''}`
+  const action = row.event === 'PreToolUse' ? actionText(row.tool, row.detail) : null
+  return { base, action }
 }
 
 export function TaskLogs(): JSX.Element {
@@ -202,24 +204,35 @@ export function TaskLogs(): JSX.Element {
             </tr>
           </thead>
           <tbody>
-            {result.rows.map((row) => (
-              <tr key={row.id}>
-                <td className="mono">
-                  {dayKey(row.ts).slice(5)} {fmtClock(row.ts)}
-                </td>
-                <td>{row.tokenRemark ?? '（凭证已删）'}</td>
-                <td title={row.cwd ?? row.sessionId}>{sessionLabel(row)}</td>
-                <td>{EVENT_LABEL[row.event] ?? row.event}</td>
-                <td>
-                  <span className={`pill ${row.state === 'err' ? 'bad' : row.state === 'done' ? 'ok' : ''}`}>
-                    {STATE_LABEL[row.state] ?? row.state}
-                  </span>
-                </td>
-                <td className="task-cell selectable" title={taskSummary(row)}>
-                  {taskSummary(row)}
-                </td>
-              </tr>
-            ))}
+            {result.rows.map((row) => {
+              const task = taskParts(row)
+              const title = [task.base, task.action].filter(Boolean).join(' · ')
+              return (
+                <tr key={row.id}>
+                  <td className="mono">
+                    {dayKey(row.ts).slice(5)} {fmtClock(row.ts)}
+                  </td>
+                  <td>{row.tokenRemark ?? '（凭证已删）'}</td>
+                  <td title={row.cwd ?? row.sessionId}>{sessionLabel(row)}</td>
+                  <td>{EVENT_LABEL[row.event] ?? row.event}</td>
+                  <td>
+                    <span className={`pill ${row.state === 'err' ? 'bad' : row.state === 'done' ? 'ok' : ''}`}>
+                      {STATE_LABEL[row.state] ?? row.state}
+                    </span>
+                  </td>
+                  <td className="task-cell selectable" title={title || '—'}>
+                    {task.base ? <span>{task.base}</span> : null}
+                    {task.action ? (
+                      <span className="task-action">
+                        {task.base ? ' · ' : ''}
+                        {task.action}
+                      </span>
+                    ) : null}
+                    {!task.base && !task.action ? '—' : null}
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       ) : null}

@@ -46,6 +46,7 @@ interface TaskRow {
   cwd: string | null
   event: string
   state: string
+  tool: string | null
   detail: string | null
   todos: string | null
 }
@@ -66,7 +67,7 @@ export function queryZcodeTasks(db: Db, q: ZcodeTaskQuery): { rows: ZcodeTaskLog
   const clause = where.join(' and ')
   const total = db.get<{ n: number }>(`select count(*) as n from zcode_activity where ${clause}`, ...args)?.n ?? 0
   const rows = db.all<TaskRow>(
-    `select id, ts, token_remark, session_id, cwd, event, state, detail, todos
+    `select id, ts, token_remark, session_id, cwd, event, state, tool, detail, todos
      from zcode_activity where ${clause} order by ts desc limit ? offset ?`,
     ...args,
     q.pageSize,
@@ -82,6 +83,7 @@ export function queryZcodeTasks(db: Db, q: ZcodeTaskQuery): { rows: ZcodeTaskLog
       cwd: r.cwd,
       event: r.event,
       state: r.state,
+      tool: r.tool,
       detail: r.detail,
       todos: parseTodos(r.todos)
     }))

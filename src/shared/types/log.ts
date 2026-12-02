@@ -44,6 +44,7 @@ export interface ZcodeTaskLog {
   cwd: string | null
   event: string
   state: string
+  tool: string | null
   detail: string | null
   todos: ZcodeTodo[]
 }
