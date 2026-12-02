@@ -97,6 +97,8 @@ export interface OverlayState {
   showZcode: boolean
   /** 记住的视图：任务视图 true / 用量视图 false */
   taskView: boolean
+  /** 任务视图的内容最大宽度 */
+  taskMaxWidth: number
   /** 固定跟随的 ZCode 会话；null 表示跟随最近事件 */
   followSessionId: string | null
 }

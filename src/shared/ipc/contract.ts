@@ -40,6 +40,7 @@ export type SettingsPatch = {
   overlayShowCost?: boolean
   overlayShowZcode?: boolean
   overlayTaskView?: boolean
+  overlayTaskMaxWidth?: number
   overlayFollowSessionId?: string
   startAtLogin?: boolean
   theme?: 'light' | 'dark' | 'system'

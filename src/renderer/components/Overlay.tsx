@@ -47,12 +47,14 @@ export function OverlayView(): JSX.Element {
   const config = useConfig()
   const { notify, reload: onChanged } = useApp()
   const [opacity, setOpacity] = useState<string>(String(config.settings.overlayOpacity))
+  const [taskMax, setTaskMax] = useState<string>(String(config.settings.overlay.taskMaxWidth))
   const [speed, setSpeed] = useState<number>(config.settings.overlay.speed)
   const [posX, setPosX] = useState(config.settings.overlay.x === null ? '' : String(config.settings.overlay.x))
   const [posY, setPosY] = useState(config.settings.overlay.y === null ? '' : String(config.settings.overlay.y))
 
-  // 速度从别处变化时同步回显
+  // 速度与任务视图上限从别处变化时同步回显
   useEffect(() => setSpeed(config.settings.overlay.speed), [config.settings.overlay.speed])
+  useEffect(() => setTaskMax(String(config.settings.overlay.taskMaxWidth)), [config.settings.overlay.taskMaxWidth])
 
   // 拖动会改坐标，回到本页时同步显示最新值
   useEffect(() => {
@@ -104,6 +106,12 @@ export function OverlayView(): JSX.Element {
     const value = clampInt('overlayOpacity', Number(opacity) || LIMITS.overlayOpacity.fallback)
     setOpacity(String(value))
     await patch({ overlayOpacity: value })
+  }
+
+  const applyTaskMax = async (): Promise<void> => {
+    const value = clampInt('overlayTaskMaxWidth', Number(taskMax) || LIMITS.overlayTaskMaxWidth.fallback)
+    setTaskMax(String(value))
+    await patch({ overlayTaskMaxWidth: value })
   }
 
   const overlayModel = config.models.find((m) => m.id === config.settings.overlay.modelId)
@@ -211,6 +219,28 @@ export function OverlayView(): JSX.Element {
               onClick={() => void patch({ overlayTaskView: true })}
             >
               任务
+            </button>
+          </div>
+        </div>
+        <div className="setting-row">
+          <span>
+            任务视图最大长度（{LIMITS.overlayTaskMaxWidth.min}–{LIMITS.overlayTaskMaxWidth.max}）
+          </span>
+          <div className="row nowrap">
+            <input
+              className="mono w-sm"
+              data-field="taskMax"
+              type="number"
+              min={LIMITS.overlayTaskMaxWidth.min}
+              max={LIMITS.overlayTaskMaxWidth.max}
+              value={taskMax}
+              onChange={(e) => setTaskMax(e.target.value)}
+              onKeyUp={(e) => {
+                if (e.key === 'Enter') void applyTaskMax()
+              }}
+            />
+            <button className="btn sm" onClick={() => void applyTaskMax()}>
+              应用
             </button>
           </div>
         </div>

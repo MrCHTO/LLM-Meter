@@ -56,6 +56,9 @@ export function applyPatch(settings: Settings, patch: SettingsPatch): void {
   if (patch.overlayShowCost !== undefined) settings.overlay.showCost = patch.overlayShowCost
   if (patch.overlayShowZcode !== undefined) settings.overlay.showZcode = patch.overlayShowZcode
   if (patch.overlayTaskView !== undefined) settings.overlay.taskView = patch.overlayTaskView
+  if (patch.overlayTaskMaxWidth !== undefined) {
+    settings.overlay.taskMaxWidth = clampInt('overlayTaskMaxWidth', patch.overlayTaskMaxWidth)
+  }
   if (patch.overlayFollowSessionId !== undefined)
     settings.overlay.followSessionId = patch.overlayFollowSessionId || null
   if (patch.overlayX !== undefined && Number.isFinite(patch.overlayX)) {
