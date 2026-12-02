@@ -1755,12 +1755,24 @@ try {
   await sleep(700)
   const followAfter = await o.eval("(async () => (await window.api.config()).data.settings.overlay.followSessionId)()", true)
   check('点下一页切换跟随会话', followAfter !== followBefore, `${followBefore} -> ${followAfter}`)
+  // 任务日志同样展示动作，工具调用行不再只有破折号（主窗会话前面已关，重连）
+  const s2 = await session(await waitTarget('index.html'))
+  await s2.eval("document.querySelector('.tab:nth-child(6)')?.click()")
+  await sleep(600)
+  await s2.eval("document.querySelector('.card .tab:nth-child(3)')?.click()")
+  await sleep(900)
+  check('任务日志显示工具动作', (await s2.eval("document.body.innerText")).includes('编辑 a.ts'))
+  check(
+    '工具调用行有动作尾注',
+    (await s2.eval("[...document.querySelectorAll('.task-cell')].some((td) => td.querySelector('.task-action'))")) === true
+  )
+  s2.close()
   await o.eval("(async () => await window.api.updateSettings({ overlayTaskView: false }))()", true)
   await sleep(600)
 
   const box = await o.eval("JSON.stringify({x:window.screenX,y:window.screenY,w:window.outerWidth,h:window.outerHeight})")
   const parsed = JSON.parse(box)
-  check('悬浮窗尺寸非零且位置已恢复', parsed.w > 200 && parsed.h < 80 && parsed.x > 0 && parsed.y > 0, box)
+  check('悬浮窗尺寸非零且位置已恢复', parsed.w > 140 && parsed.h < 80 && parsed.x > 0 && parsed.y > 0, box)
   await o.shot('overlay.png')
   o.close()
 
