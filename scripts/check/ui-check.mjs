@@ -400,16 +400,21 @@ try {
       (await s.eval("getComputedStyle(document.querySelector('td.c-url')).textAlign")) === 'center'
   )
   check('模型列只有别名一行', (await s.eval("document.querySelector('td.c-model')?.querySelectorAll('small').length")) === 0)
-  check(
-    '行尾有独立拖拽手柄列',
-    (await s.eval("document.querySelector('tbody tr td.c-drag .grip') ? 1 : 0")) === 1 &&
-      (await s.eval("getComputedStyle(document.querySelector('tbody tr td.c-drag .grip')).position")) === 'static' &&
-      (await s.eval("document.querySelector('tbody tr td.c-drag')?.getBoundingClientRect().width ?? 99")) <= 40 &&
-      (await s.eval("document.querySelectorAll('thead th.c-drag .col-resize').length")) === 0
+  const dragCellInfo = await s.eval(
+    "JSON.stringify({ grip: !!document.querySelector('tbody tr td.c-drag .grip'), tdPos: getComputedStyle(document.querySelector('tbody tr td.c-drag')).position, w: document.querySelector('tbody tr td.c-drag')?.getBoundingClientRect().width ?? 99, handles: document.querySelectorAll('thead th.c-drag .col-resize').length })"
   )
   check(
-    '仪表盘末列固定贴右',
-    (await s.eval("getComputedStyle(document.querySelector('tbody tr td:last-child')).position")) === 'sticky'
+    '行尾有独立拖拽手柄列且随表滚动',
+    (await s.eval("document.querySelector('tbody tr td.c-drag .grip') ? 1 : 0")) === 1 &&
+      (await s.eval("getComputedStyle(document.querySelector('tbody tr td.c-drag .grip')).position")) === 'static' &&
+      (await s.eval("getComputedStyle(document.querySelector('tbody tr td.c-drag')).position")) === 'static' &&
+      (await s.eval("document.querySelector('tbody tr td.c-drag')?.getBoundingClientRect().width ?? 99")) <= 18 &&
+      (await s.eval("document.querySelectorAll('thead th.c-drag .col-resize').length")) === 0,
+    dragCellInfo
+  )
+  check(
+    '仪表盘费用列固定贴右',
+    (await s.eval("getComputedStyle(document.querySelector('tbody tr td:nth-last-child(2)')).position")) === 'sticky'
   )
   check(
     '表头列之间有分隔线',
@@ -482,7 +487,8 @@ try {
     '自适应列宽按内容定格且不溢出',
     (await s.eval("getComputedStyle(document.querySelector('thead').closest('table')).tableLayout")) === 'fixed' &&
       (await s.eval("[...document.querySelectorAll('.tbl tbody td')].every((c) => c.scrollWidth <= c.clientWidth + 1)")) &&
-      (await s.eval("[...document.querySelectorAll('.tbl tbody td')].every((c) => c.getBoundingClientRect().width <= 640)"))
+      (await s.eval("[...document.querySelectorAll('.tbl tbody td')].every((c) => c.getBoundingClientRect().width <= 640)")) &&
+      (await s.eval("[...document.querySelectorAll('.tbl tbody td')].every((c) => c.clientWidth <= c.scrollWidth + 24)"))
   )
   await s.eval("document.querySelector('thead th').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }))")
   await sleep(300)
@@ -548,13 +554,14 @@ try {
   check('模型表前 10 列都有调宽手柄', (await s.eval("document.querySelectorAll('.tbl-models thead .col-resize').length")) === 10)
   check('模型行尾有独立拖拽列', (await s.eval("document.querySelector('.tbl-models tbody tr td.c-drag .grip') ? 1 : 0")) === 1)
   check(
-    '模型表拖拽列锁死且无手柄',
-    (await s.eval("document.querySelector('.tbl-models thead th.c-drag')?.getBoundingClientRect().width ?? 99")) <= 40 &&
+    '模型表拖拽列锁死、无手柄且随表滚动',
+    (await s.eval("document.querySelector('.tbl-models thead th.c-drag')?.getBoundingClientRect().width ?? 99")) <= 18 &&
+      (await s.eval("getComputedStyle(document.querySelector('.tbl-models tbody td.c-drag')).position")) === 'static' &&
       (await s.eval("document.querySelectorAll('.tbl-models thead th.c-drag .col-resize').length")) === 0
   )
   check(
-    '模型表末列固定贴右',
-    (await s.eval("getComputedStyle(document.querySelector('.tbl-models tbody td:last-child')).position")) === 'sticky'
+    '模型表状态列固定贴右',
+    (await s.eval("getComputedStyle(document.querySelector('.tbl-models tbody td:nth-last-child(2)')).position")) === 'sticky'
   )
   check('供应商表末列外都有调宽手柄', (await s.eval("document.querySelectorAll('.card:first-child thead .col-resize').length")) === 4)
   // 右键菜单：关闭该行后整行变灰，再开启恢复
@@ -915,6 +922,11 @@ try {
     '悬浮窗页分成四张卡片',
     (await s.eval("[...document.querySelectorAll('.settings-cards .card h2')].map((h) => h.innerText).join(',')")) ===
       '悬浮窗,外观,进行中的效果,位置与透明度'
+  )
+  check(
+    '进度开关文案已简化',
+    (await s.eval("document.body.innerText")).includes('显示进度') &&
+      !(await s.eval("document.body.innerText")).includes('显示 ZCode 任务进度')
   )
   check('效果选择有五种', (await s.eval("document.querySelectorAll('.effect-option').length")) === 5)
   check(
@@ -1315,6 +1327,25 @@ try {
       (await s.eval("getComputedStyle(document.querySelector('.tbl-app tbody td.log-note')).textAlign")) === 'left'
   )
   check('有立即校准入口', (await s.eval("document.body.innerText")).includes('立即校准'))
+  // 切到任务日志：页面宽度、卡片顶部与最小高度都不应跳动
+  const stableBefore = await s.eval(
+    "JSON.stringify({ w: document.querySelector('.content').clientWidth, top: document.querySelector('.card').getBoundingClientRect().top })"
+  )
+  await s.eval("document.querySelector('.card .tab:nth-child(3)')?.click()")
+  await sleep(900)
+  const stableAfter = await s.eval(
+    "JSON.stringify({ w: document.querySelector('.content').clientWidth, top: document.querySelector('.card').getBoundingClientRect().top, h: document.querySelector('.card').getBoundingClientRect().height })"
+  )
+  const stableFrom = JSON.parse(stableBefore)
+  const stableTo = JSON.parse(stableAfter)
+  check(
+    '切任务日志无横向与顶部位移',
+    Math.abs(stableTo.w - stableFrom.w) <= 1 && Math.abs(stableTo.top - stableFrom.top) <= 1,
+    stableAfter
+  )
+  check('任务日志卡片不塌陷', stableTo.h >= 380, `${stableTo.h}`)
+  await s.eval("document.querySelector('.card .tab:nth-child(2)')?.click()")
+  await sleep(700)
   // 任务日志没有固定数据，用同结构临时表验证对齐与末列锁定
   await s.eval(`(() => {
     const card = document.querySelector('.card')
@@ -1338,6 +1369,25 @@ try {
   )
   await s.eval("document.querySelector('#task-probe')?.remove()")
   await s.shot('logs.png')
+
+  // 进度页：标题与两个按钮同一行，按钮靠右
+  await s.eval("document.querySelector('.tab:nth-child(5)')?.click()")
+  await sleep(700)
+  const progressRow = await s.eval(`(() => {
+    const title = [...document.querySelectorAll('h2')].find((x) => x.innerText === '钩子接入')
+    const buttons = [...document.querySelectorAll('button')].filter((b) => ['打开脚本目录', '复制通用命令'].includes(b.innerText))
+    if (!title || buttons.length !== 2) return JSON.stringify({ ok: false })
+    const tr = title.getBoundingClientRect()
+    const centers = buttons.map((b) => { const r = b.getBoundingClientRect(); return r.top + r.height / 2 })
+    return JSON.stringify({
+      ok: true,
+      sameLine: centers.every((c) => Math.abs(c - (tr.top + tr.height / 2)) <= 2),
+      right: buttons.every((b) => b.getBoundingClientRect().left > tr.right),
+      row: Math.abs(buttons[0].getBoundingClientRect().top - buttons[1].getBoundingClientRect().top) <= 2
+    })
+  })()`)
+  const progress = JSON.parse(progressRow)
+  check('进度页标题与按钮同一行且按钮靠右', progress.ok && progress.sameLine && progress.right && progress.row, progressRow)
 
   // 添加模型弹窗里按 id 查价
   await s.eval("document.querySelector('.tab:nth-child(3)').click()")
@@ -1386,7 +1436,7 @@ try {
   await sleep(700)
   const minW = await s.eval("window.outerWidth")
   const minH = await s.eval("window.outerHeight")
-  check('窗口最小 800×800', minW >= 800 && minH >= 800, `${minW}x${minH}`)
+  check('窗口最小 1000×800', minW >= 1000 && minH >= 800, `${minW}x${minH}`)
   await s.eval("window.resizeTo(1180, 820)")
   await sleep(600)
   s.close()
