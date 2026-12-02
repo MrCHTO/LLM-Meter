@@ -247,6 +247,7 @@ button {
 .content {
   overflow: auto;
   padding: 18px;
+  scrollbar-gutter: stable;
 }
 
 .section {
@@ -644,24 +645,29 @@ tbody tr:hover {
   background: var(--hover);
 }
 
-/* 每个表格的最后一列固定贴住卡片右缘，横向滚动时不随表移动 */
-.card table th:last-child,
-.card table td:last-child {
+/* 尾列固定贴住卡片右缘：拖拽列表的倒数第二列（状态/费用）钉住，拖拽列本身随表滚动 */
+.card table th:last-child:not(.c-drag),
+.card table td:last-child:not(.c-drag),
+.card table th:nth-last-child(2):has(+ .c-drag),
+.card table td:nth-last-child(2):has(+ .c-drag) {
   position: sticky;
   right: 0;
   z-index: 1;
   background: var(--panel);
 }
 
-.card table thead th:last-child {
+.card table thead th:last-child:not(.c-drag),
+.card table thead th:nth-last-child(2):has(+ .c-drag) {
   z-index: 3;
 }
 
-.card table tbody tr:hover > td:last-child {
+.card table tbody tr:hover > td:last-child:not(.c-drag),
+.card table tbody tr:hover > td:nth-last-child(2):has(+ .c-drag) {
   background: var(--hover);
 }
 
-.card table tr.dragging > td:last-child {
+.card table tr.dragging > td:last-child:not(.c-drag),
+.card table tr.dragging > td:nth-last-child(2):has(+ .c-drag) {
   background: var(--panel-2);
 }
 
@@ -1364,9 +1370,15 @@ tr[draggable='true'] {
 
 .c-drag {
   width: 1%;
-  padding-left: 2px;
-  padding-right: 2px;
+  padding-left: 1px;
+  padding-right: 1px;
   text-align: center;
+}
+
+.c-drag .grip {
+  padding: 0 2px;
+  font-size: 10px;
+  letter-spacing: -2px;
 }
 
 .row-drag {
@@ -1568,6 +1580,15 @@ tr.dragging .grip {
   height: 1px;
   background: var(--line);
   margin: 12px 0;
+}
+
+/* 顶栏右侧动作区在任务页为空，固定行高与最小高度避免切页跳动 */
+.log-head {
+  min-height: 37px;
+}
+
+.log-card {
+  min-height: 380px;
 }
 
 .log-filters {

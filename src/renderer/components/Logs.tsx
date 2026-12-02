@@ -124,8 +124,8 @@ export function Logs({ initialModelId }: Props): JSX.Element {
 
   return (
     <div className="section">
-      <div className="card">
-        <div className="row" style={{ justifyContent: 'space-between' }}>
+      <div className="card log-card">
+        <div className="row log-head" style={{ justifyContent: 'space-between' }}>
           <div className="tabs" role="tablist">
             <button role="tab" className="tab" aria-selected={kind === 'request'} onClick={() => switchKind('request')}>
               请求日志

@@ -189,7 +189,7 @@ export function TaskLogs(): JSX.Element {
       {result && result.rows.length === 0 ? <div className="empty">没有符合条件的任务记录</div> : null}
 
       {result && result.rows.length > 0 ? (
-        <table className={`tbl tbl-flush tbl-log tbl-task mt${cols.fixed ? ' col-fixed' : ''}`} {...cols.tableProps}>
+        <table className={`tbl tbl-flush tbl-log tbl-task${cols.fixed ? ' col-fixed' : ''}`} {...cols.tableProps}>
           {cols.colgroup}
           <thead>
             <tr>

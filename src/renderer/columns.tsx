@@ -73,7 +73,7 @@ export function useColumnWidths(
         const widths: ColWidth[] = current.auto
           ? cells.map((th) => Math.round(th.getBoundingClientRect().width))
           : [...current.widths]
-        for (const i of locked) widths[i] = defaults[i] ?? 28
+        for (const i of locked) widths[i] = defaults[i] ?? 14
         const picked = widths[index]
         const start = typeof picked === 'number' ? picked : 80
         return { auto: false, widths: widths.map((w, i) => (i === index ? clampWidth(start + step) : w)) }
@@ -90,7 +90,7 @@ export function useColumnWidths(
       if (!table) return
       const cells = Array.from(table.querySelectorAll('thead th'))
       const snapshot: ColWidth[] = cells.map((th) => Math.round(th.getBoundingClientRect().width))
-      for (const i of locked) snapshot[i] = defaults[i] ?? 28
+      for (const i of locked) snapshot[i] = defaults[i] ?? 14
       const startX = event.clientX
       const picked = snapshot[index]
       const startWidth = typeof picked === 'number' ? picked : 80
@@ -125,30 +125,40 @@ export function useColumnWidths(
     })
   }
 
-  /** 按当前页每列最长内容定格整表宽度：克隆到屏外自然排布后测量，锁列保持原宽 */
+  /** 按当前页每列最长内容定格整表宽度：逐个单元格放进屏外探针量内容，锁列保持原宽 */
   const fitContent = (table: HTMLTableElement): void => {
-    const ghost = table.cloneNode(true) as HTMLTableElement
-    ghost.classList.remove('col-fixed')
-    ghost.querySelector('colgroup')?.remove()
-    ghost.style.cssText = 'position: fixed; left: -99999px; top: 0; width: auto; table-layout: auto'
-    ghost.querySelectorAll('th, td').forEach((cell) => {
-      const el = cell as HTMLElement
-      el.style.maxWidth = 'none'
-      el.style.overflow = 'visible'
-    })
-    document.body.appendChild(ghost)
-    const heads = Array.from(ghost.querySelectorAll('thead th'))
-    const rows = Array.from(ghost.querySelectorAll('tbody tr'))
+    const probe = document.createElement('div')
+    probe.style.cssText =
+      'position: fixed; left: -99999px; top: 0; width: max-content; max-width: none; white-space: nowrap'
+    document.body.appendChild(probe)
+    const measure = (cell: HTMLTableCellElement): number => {
+      const style = getComputedStyle(cell)
+      probe.style.font = style.font
+      probe.style.fontVariantNumeric = style.fontVariantNumeric
+      probe.style.letterSpacing = style.letterSpacing
+      probe.replaceChildren(...[...cell.cloneNode(true).childNodes].map((node) => node.cloneNode(true)))
+      probe.querySelector('.col-resize')?.remove()
+      return (
+        probe.getBoundingClientRect().width +
+        (Number.parseFloat(style.paddingLeft) || 0) +
+        (Number.parseFloat(style.paddingRight) || 0) +
+        (Number.parseFloat(style.borderLeftWidth) || 0) +
+        (Number.parseFloat(style.borderRightWidth) || 0)
+      )
+    }
+    const heads = Array.from(table.querySelectorAll('thead th'))
+    const rows = Array.from(table.querySelectorAll('tbody tr'))
     const widths: ColWidth[] = heads.map((th, index) => {
-      if (locked.includes(index)) return defaults[index] ?? 28
-      let need = th.getBoundingClientRect().width
+      if (locked.includes(index)) return defaults[index] ?? 14
+      let need = measure(th as HTMLTableCellElement)
       for (const row of rows) {
         const cell = (row as HTMLTableRowElement).cells[index]
-        if (cell) need = Math.max(need, cell.getBoundingClientRect().width)
+        // 空态等跨列行不能按列索引取，跳过
+        if (cell && cell.colSpan === 1) need = Math.max(need, measure(cell))
       }
       return clampWidth(Math.ceil(need))
     })
-    ghost.remove()
+    probe.remove()
     setState({ auto: false, widths })
   }
 
@@ -159,7 +169,7 @@ export function useColumnWidths(
         {state.widths.map((w, i) => (
           <col
             key={i}
-            style={locked.includes(i) ? { width: defaults[i] ?? 28 } : w === 'auto' ? undefined : { width: w }}
+            style={locked.includes(i) ? { width: defaults[i] ?? 14 } : w === 'auto' ? undefined : { width: w }}
           />
         ))}
       </colgroup>

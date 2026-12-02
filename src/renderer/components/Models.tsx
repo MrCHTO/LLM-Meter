@@ -24,7 +24,7 @@ export function Models(): JSX.Element {
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
   const [pmenu, setPmenu] = useState<{ id: string; x: number; y: number } | null>(null)
   const [dragId, setDragId] = useState<string | null>(null)
-  const cols = useColumnWidths('models', [210, 130, 70, 70, 70, 85, 85, 85, 85, 80, 28], [10])
+  const cols = useColumnWidths('models', [210, 130, 70, 70, 70, 85, 85, 85, 85, 80, 14], [10])
   const providerCols = useColumnWidths('providers', [150, 220, 110, 140, 80])
   const { ask, confirmProps } = useConfirm()
 

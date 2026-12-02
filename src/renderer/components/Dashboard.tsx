@@ -45,7 +45,7 @@ export function Dashboard({ onOpenLogs, goLogs }: Props): JSX.Element {
   /** 监控卡统计区间；非今天走库内区间查询，切页面后保留 */
   const [range, setRange] = useStoredState<Range>('dash-range', '24h')
   const [rangeRows, setRangeRows] = useState<Map<string, StatsRow> | null>(null)
-  const cols = useColumnWidths('dashboard', [200, 120, 60, 100, 80, 80, 80, 80, 90, 28], [9])
+  const cols = useColumnWidths('dashboard', [200, 120, 60, 100, 80, 80, 80, 80, 90, 14], [9])
 
   // 非「今天」的区间：每 5 秒拉一次按模型的区间合计
   useEffect(() => {
