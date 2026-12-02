@@ -184,6 +184,7 @@ writeFileSync(
       retentionDays: 30,
       rollupRetentionDays: 365,
       overlay: { x: 160, y: 160, width: 320, visible: true, modelId: 'm1' },
+      zcodeTokens: [{ id: 'z1', remark: 'VsCode Copilot', token: 'zc-test', createdAt: 1 }],
       overlayOpacity: 92,
       pauseProbe: false,
       startMinimized: false
@@ -1105,6 +1106,25 @@ try {
     )) === '92'
   )
   check(
+    '任务视图上限是数字输入且默认 500',
+    (await s.eval(
+      "(() => { const f = [...document.querySelectorAll('.setting-row')].find((n) => n.innerText.includes('任务视图最大长度')); const i = f?.querySelector('input[type=number]'); return i ? i.value : '' })()"
+    )) === '500'
+  )
+  check(
+    '任务视图上限越界钳到 800',
+    await s.eval(`(async () => {
+      const f = [...document.querySelectorAll('.setting-row')].find((n) => n.innerText.includes('任务视图最大长度'))
+      const i = f.querySelector('input[type=number]')
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+      setter.call(i, '999')
+      i.dispatchEvent(new Event('input', { bubbles: true }))
+      f.querySelector('button').click()
+      await new Promise((r) => setTimeout(r, 500))
+      return i.value
+    })()`, true) === '800'
+  )
+  check(
     '透明度越界被钳到 100',
     await s.eval(`(async () => {
       const f = [...document.querySelectorAll('.setting-row')].find((n) => n.innerText.includes('不透明度'))
@@ -1690,6 +1710,53 @@ try {
     relayUp ? await o.eval("!!document.querySelector('.capsule-metric.last')") : true,
     relayUp ? '' : '跳过：测试中继不可达'
   )
+
+  // 任务视图：动作独立成段、无完成计数、多会话横向切换、宽度上限
+  const postHook = async (body) => {
+    await fetch(`http://127.0.0.1:${PORT}/api/zcode/activity`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-zcode-token': 'zc-test' },
+      body: JSON.stringify(body)
+    })
+  }
+  await postHook({ event: 'SessionStart', sessionId: 'zs1', cwd: 'C:/work/LLM Meter' })
+  await postHook({ event: 'PreToolUse', sessionId: 'zs1', tool: 'Edit', detail: 'a.ts' })
+  await o.eval("(async () => await window.api.updateSettings({ overlayTaskView: true }))()", true)
+  await sleep(900)
+  check('任务视图出现动作段', (await o.eval("!!document.querySelector('.zc-task .zc-action-scroll')")) === true)
+  check('任务视图不再有完成计数', (await o.eval("!document.querySelector('.zc-task-count')")) === true)
+  check(
+    '动作带工具名与参数',
+    (await o.eval("document.querySelector('.zc-action-scroll')?.innerText ?? ''")).includes('编辑 a.ts')
+  )
+  const cfgTaskMax = await o.eval(
+    "(async () => (await window.api.config()).data.settings.overlay.taskMaxWidth)()",
+    true
+  )
+  check(
+    '任务视图按配置限制宽度',
+    (await o.eval("parseFloat(getComputedStyle(document.querySelector('.capsule')).maxWidth)")) === cfgTaskMax,
+    `config=${cfgTaskMax}`
+  )
+  await postHook({ event: 'SessionStart', sessionId: 'zs2', cwd: 'C:/work/dev' })
+  await postHook({ event: 'PreToolUse', sessionId: 'zs2', tool: 'Read', detail: 'b.ts' })
+  await sleep(900)
+  check(
+    '多会话出现横向切换',
+    (await o.eval("document.querySelector('.zc-session-idx')?.innerText ?? ''")).includes('/2') &&
+      (await o.eval(
+        "(() => { const bs = [...document.querySelectorAll('.zc-session-nav button')]; return bs.length === 2 && Math.abs(bs[0].getBoundingClientRect().top - bs[1].getBoundingClientRect().top) <= 1 })()"
+      )) === true
+  )
+  const followBefore = await o.eval("(async () => (await window.api.config()).data.settings.overlay.followSessionId)()", true)
+  await o.eval(
+    "[...document.querySelectorAll('.zc-session-nav button')].find((b) => b.innerText === '▶')?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))"
+  )
+  await sleep(700)
+  const followAfter = await o.eval("(async () => (await window.api.config()).data.settings.overlay.followSessionId)()", true)
+  check('点下一页切换跟随会话', followAfter !== followBefore, `${followBefore} -> ${followAfter}`)
+  await o.eval("(async () => await window.api.updateSettings({ overlayTaskView: false }))()", true)
+  await sleep(600)
 
   const box = await o.eval("JSON.stringify({x:window.screenX,y:window.screenY,w:window.outerWidth,h:window.outerHeight})")
   const parsed = JSON.parse(box)
