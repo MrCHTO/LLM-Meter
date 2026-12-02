@@ -1630,6 +1630,17 @@ table.tbl-task td.task-cell {
   text-align: left;
 }
 
+/* 任务列里的工具动作：灰色尾注，过长省略 */
+.task-cell .task-action {
+  display: inline-block;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  color: var(--dim);
+  font-size: 11px;
+}
+
 .tbl-log .log-note {
   max-width: 280px;
   overflow: hidden;
@@ -1972,8 +1983,13 @@ tr.bad-flash.open > td {
   justify-content: center;
 }
 
+/* 不滚动时只留第一份，避免重复文案 */
 .zc-scroll:not(.on) .zc-scroll-text {
   padding-right: 0;
+}
+
+.zc-scroll:not(.on) .zc-scroll-text[aria-hidden='true'] {
+  display: none;
 }
 
 .zc-scroll.on {
