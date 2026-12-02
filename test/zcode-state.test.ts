@@ -28,6 +28,20 @@ describe('ZCode 活动状态机', () => {
     expect(snap?.sessionId).toBe(S)
   })
 
+  it('PreToolUse 记录动作且 10 秒后过期', () => {
+    zcode.apply({ event: 'SessionStart', sessionId: S })
+    zcode.apply({ event: 'PreToolUse', sessionId: S, tool: 'Edit', detail: 'a.ts' })
+    expect(zcode.snapshot().active?.action).toMatchObject({ tool: 'Edit', detail: 'a.ts' })
+    vi.advanceTimersByTime(10_001)
+    expect(zcode.snapshot().active?.action).toBeNull()
+  })
+
+  it('新的 SessionStart 清掉上一个动作', () => {
+    zcode.apply({ event: 'PreToolUse', sessionId: S, tool: 'Edit', detail: 'a.ts' })
+    zcode.apply({ event: 'SessionStart', sessionId: S })
+    expect(zcode.snapshot().active?.action).toBeNull()
+  })
+
   it('TodoWrite 映射三种状态并截断长文本', () => {
     zcode.apply({ event: 'SessionStart', sessionId: S })
     zcode.apply({

@@ -12,6 +12,8 @@ import * as cfg from './config'
 
 const IDLE_MS = 10 * 60_000
 const DONE_LINGER_MS = 30_000
+/** 工具动作在界面上保留的时长 */
+const ACTION_MS = 10_000
 const MAX_SESSIONS = 5
 const MAX_TODOS = 12
 const MAX_TEXT = 200
@@ -55,6 +57,8 @@ interface Current extends ZcodeActivity {
   label: string | null
   /** 首条提示词摘要 */
   prompt: string | null
+  /** 最近一次工具动作，带时间供过期判断 */
+  action: ZcodeActivity['action']
   doneTimer: ReturnType<typeof setTimeout> | null
 }
 
@@ -161,6 +165,7 @@ export function apply(input: ZcodeIncoming, meta?: ZcodeMeta): ZcodeEventRowLike
       state: 'start',
       tool: null,
       detail: null,
+      action: null,
       todos: [],
       label: labelOf(cwd),
       prompt: null,
@@ -182,6 +187,7 @@ export function apply(input: ZcodeIncoming, meta?: ZcodeMeta): ZcodeEventRowLike
     case 'SessionStart':
       cur.state = 'start'
       cur.tool = null
+      cur.action = null
       cur.todos = []
       if (input.source) cur.detail = clip(input.source)
       break
@@ -204,6 +210,7 @@ export function apply(input: ZcodeIncoming, meta?: ZcodeMeta): ZcodeEventRowLike
       cur.tool = tool
       const d = clip(input.detail)
       if (d) cur.detail = d
+      if (tool) cur.action = { tool, detail: d ?? null, at: now }
       break
     }
     case 'PostToolUseFailure':
@@ -264,12 +271,13 @@ function briefOf(cur: Current): ZcodeSessionBrief {
   }
 }
 
-function activeOf(cur: Current): ZcodeActivity {
+function activeOf(cur: Current, now: number): ZcodeActivity {
   return {
     sessionId: cur.sessionId,
     state: cur.state,
     tool: cur.tool,
     detail: cur.detail,
+    action: cur.action && now - cur.action.at <= ACTION_MS ? cur.action : null,
     todos: cur.todos,
     at: cur.at
   }
@@ -296,7 +304,7 @@ export function snapshot(now = Date.now()): ZcodeState {
 
   const briefs = [...sessions.values()].sort((a, b) => b.at - a.at).map(briefOf)
   return {
-    active: target ? activeOf(target) : null,
+    active: target ? activeOf(target, now) : null,
     sessions: briefs,
     sessionCount: sessions.size
   }

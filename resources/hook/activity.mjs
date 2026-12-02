@@ -71,6 +71,10 @@ function parse() {
 
   if (ev === 'PreToolUse') {
     body.detail = firstString(toolInput, ['file_path', 'path', 'command', 'pattern', 'url', 'description', 'summary'])
+    // Copilot 用 sql 工具直接写会话库的 todos 表，归类成「更新清单」
+    if (body.tool === 'sql' && typeof toolInput.query === 'string') {
+      body.detail = /\btodos\b/i.test(toolInput.query) ? '更新清单' : '查询'
+    }
     if (body.tool === 'TodoWrite' && Array.isArray(toolInput.todos)) {
       body.todos = toolInput.todos.slice(0, 12).map((t) => ({
         content: clip(t?.content),

@@ -72,6 +72,8 @@ export interface ZcodeActivity {
   state: 'start' | 'run' | 'err' | 'done'
   tool: string | null
   detail: string | null
+  /** 最近一次工具动作，10 秒后不再带出 */
+  action: { tool: string; detail: string | null; at: number } | null
   /** 任务清单；空数组表示没有任务 */
   todos: ZcodeTodo[]
   /** 最近一次事件时间 */
