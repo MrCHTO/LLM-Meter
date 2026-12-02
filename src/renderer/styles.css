@@ -1952,64 +1952,131 @@ tr.bad-flash.open > td {
   display: flex;
 }
 
-.zc-task-text {
+/* 任务与动作是两个独立窗口：各自超限才循环，短的一段居中 */
+.zc-scroll {
+  flex: 0 1 auto;
   min-width: 0;
-  font-family: inherit;
-  max-width: 168px;
+}
+
+.zc-task-scroll {
+  max-width: 235px;
+}
+
+.zc-action-scroll {
+  max-width: 170px;
+}
+
+.zc-scroll:not(.on) {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.zc-scroll:not(.on) .zc-scroll-text {
+  padding-right: 0;
+}
+
+.zc-scroll.on {
   overflow: hidden;
-  text-overflow: ellipsis;
+  mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+}
+
+.zc-track {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.zc-scroll.on .zc-track {
+  animation: zc-marquee var(--dur, 6s) linear infinite;
+}
+
+.capsule:hover .zc-scroll.on .zc-track {
+  animation-play-state: paused;
+}
+
+@keyframes zc-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.zc-scroll-text {
+  padding-right: 28px;
+  font-family: inherit;
   font-size: 11.5px;
   color: #fff;
 }
 
-.capsule.zc.theme-light .zc-task-text {
+.zc-action-scroll .zc-scroll-text {
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.capsule.zc.theme-light .zc-scroll-text {
   color: #1b2430;
 }
 
-.zc-task.empty .zc-task-text {
+.capsule.zc.theme-light .zc-action-scroll .zc-scroll-text {
+  color: #7a8695;
+}
+
+.zc-task.empty .zc-scroll-text {
   color: rgba(255, 255, 255, 0.42);
 }
 
-.capsule.zc.theme-light .zc-task.empty .zc-task-text {
+.capsule.zc.theme-light .zc-task.empty .zc-scroll-text {
   color: #93a0ae;
 }
 
-.zc-task-count {
+.zc-action-sep {
   flex: none;
-  font-size: 10.5px;
-  color: rgba(255, 255, 255, 0.35);
+  color: rgba(255, 255, 255, 0.28);
 }
 
-.capsule.zc.theme-light .zc-task-count {
-  color: #8b97a5;
+.capsule.zc.theme-light .zc-action-sep {
+  color: #b0bac5;
 }
 
-/* 会话点条：任务视图下方，有第二个会话才出现 */
-.zc-pager {
+/* 会话切换：横向箭头夹序号，占原来计数的位置 */
+.zc-session-nav {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding-left: 2px;
+  gap: 1px;
+  flex: none;
 }
 
-.zc-pager-dot {
-  width: 5px;
-  height: 5px;
+.zc-session-nav button {
+  width: 15px;
+  height: 22px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.28);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 8px;
+  line-height: 22px;
   cursor: pointer;
 }
 
-.zc-pager-dot.on {
-  background: #fff;
+.zc-session-nav button:disabled {
+  color: rgba(255, 255, 255, 0.22);
+  cursor: default;
 }
 
-.capsule.zc.theme-light .zc-pager-dot {
-  background: rgba(0, 0, 0, 0.25);
+.capsule.zc.theme-light .zc-session-nav button {
+  color: #7a8695;
 }
 
-.capsule.zc.theme-light .zc-pager-dot.on {
-  background: #1b2430;
+.capsule.zc.theme-light .zc-session-nav button:disabled {
+  color: #c2cad3;
+}
+
+.zc-session-idx {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.capsule.zc.theme-light .zc-session-idx {
+  color: #7a8695;
 }

@@ -17,6 +17,58 @@ const played = (a: Animation): Promise<void> => new Promise((r) => (a.onfinish =
 
 type View = 'usage' | 'task'
 
+/** 工具名转可读动作；sql 的 detail 已是归类文案，直接用 */
+const TOOL_LABEL: Record<string, string> = {
+  Edit: '编辑',
+  Write: '写入',
+  Read: '读取',
+  Bash: '命令',
+  powershell: '命令',
+  Glob: '查找',
+  Grep: '搜索',
+  web_fetch: '抓取',
+  web_search: '搜索',
+  tool_search_tool: '查找工具',
+  task_complete: '收尾'
+}
+
+function actionTextOf(action: { tool: string; detail: string | null }): string {
+  const label = TOOL_LABEL[action.tool] ?? action.tool
+  if (action.tool === 'sql') return action.detail ?? '查询'
+  return action.detail ? `${label} ${action.detail}` : label
+}
+
+/** 一段文字：放不下就头尾相接循环，放得下就静止居中 */
+function Marquee(props: { text: string; className: string }): JSX.Element {
+  const box = useRef<HTMLSpanElement>(null)
+  const track = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const el = box.current
+    const line = track.current
+    if (!el || !line) return
+    const fit = (): void => {
+      const over = line.scrollWidth - el.clientWidth
+      el.classList.toggle('on', over > 2)
+      if (over > 2) el.style.setProperty('--dur', `${(line.scrollWidth / 2 / 32).toFixed(1)}s`)
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(el)
+    observer.observe(line)
+    return () => observer.disconnect()
+  }, [props.text])
+  return (
+    <span ref={box} className={`zc-scroll ${props.className}`}>
+      <span ref={track} className="zc-track">
+        <span className="zc-scroll-text">{props.text}</span>
+        <span className="zc-scroll-text" aria-hidden="true">
+          {props.text}
+        </span>
+      </span>
+    </span>
+  )
+}
+
 /** 分段环：外沿充当胶囊左端封口，进度段点亮 */
 function Ring(props: { todos: ZcodeTodo[]; doneAll: boolean; onPick: () => void }): JSX.Element {
   const { todos, doneAll } = props
@@ -207,6 +259,20 @@ function Capsule(): JSX.Element {
   const doneAll = todos.length > 0 && todoDone === todos.length
   const currentTodo = todos.find((t) => t.status === 'now') ?? todos[todos.length - 1]
   const taskText = todos.length === 0 ? '暂无任务' : doneAll ? '全部完成' : (currentTodo?.text ?? '暂无任务')
+  // 最近一次工具动作，10 秒过期；没有清单时由动作单独占位
+  const action = showZcode ? (snapshot?.zcode?.active?.action ?? null) : null
+  const actionText = action ? actionTextOf(action) : null
+  const showTaskText = todos.length > 0 || !actionText
+  const activeIndex = sessions.findIndex((s) => s.sessionId === activeSession)
+  const sessionNo = activeIndex >= 0 ? activeIndex + 1 : 0
+  const taskMaxWidth = snapshot?.overlay?.taskMaxWidth ?? 500
+
+  const stepSession = (dir: -1 | 1): void => {
+    const next = sessions[activeIndex + dir]
+    if (!next) return
+    syncHoldRef.current = Date.now() + 5000
+    void window.api.updateSettings({ overlayFollowSessionId: next.sessionId })
+  }
 
   // 供应商、模型、费用全关时只留速率；速率也停了（5 分钟无流量）才收成圆，任务视图不受影响
   const compact = view === 'usage' && !showProvider && !showModel && !showCost && rateNow === null && rateLast === null
@@ -301,7 +367,13 @@ function Capsule(): JSX.Element {
       ]
         .filter(Boolean)
         .join(' ')}
-      style={{ '--pad': `${pad}px`, '--spd': String(speed) } as CSSProperties}
+      style={
+        {
+          '--pad': `${pad}px`,
+          '--spd': String(speed),
+          maxWidth: view === 'task' ? `${taskMaxWidth}px` : undefined
+        } as CSSProperties
+      }
       title={locked ? '已锁定位置' : undefined}
       onMouseDown={onMouseDown}
       onDoubleClick={() => void window.api.overlayOpenMain()}
@@ -339,27 +411,43 @@ function Capsule(): JSX.Element {
         )}
       </span>
 
-      <span ref={taskRef} className={`zc-view zc-task${todos.length === 0 ? ' empty' : ''}`}>
-        <span className="zc-task-text">{taskText}</span>
-        <span className="zc-task-count mono">
-          {todoDone}/{todos.length}
-        </span>
+      <span ref={taskRef} className={`zc-view zc-task${todos.length === 0 && !actionText ? ' empty' : ''}`}>
+        {showTaskText ? <Marquee text={taskText} className="zc-task-scroll" /> : null}
+        {actionText ? (
+          <>
+            <span className="zc-action-sep">·</span>
+            <Marquee text={actionText} className="zc-action-scroll" />
+          </>
+        ) : null}
         {sessions.length > 1 ? (
-          <span className="zc-pager">
-            {sessions.map((s) => (
-              <button
-                key={s.sessionId}
-                type="button"
-                className={`zc-pager-dot${s.sessionId === activeSession ? ' on' : ''}`}
-                title={[s.label ?? '未知目录', s.prompt ?? ''].filter(Boolean).join(' · ')}
-                onMouseDown={(e) => {
-                  e.stopPropagation()
-                  syncHoldRef.current = Date.now() + 5000
-                  void window.api.updateSettings({ overlayFollowSessionId: s.sessionId })
-                }}
-                data-pick="pager"
-              />
-            ))}
+          <span className="zc-session-nav">
+            <button
+              type="button"
+              title="上一个会话"
+              disabled={activeIndex <= 0}
+              onMouseDown={(e) => {
+                e.stopPropagation()
+                stepSession(-1)
+              }}
+              data-pick="pager"
+            >
+              ◀
+            </button>
+            <span className="zc-session-idx mono">
+              {sessionNo}/{sessions.length}
+            </span>
+            <button
+              type="button"
+              title="下一个会话"
+              disabled={activeIndex < 0 || activeIndex >= sessions.length - 1}
+              onMouseDown={(e) => {
+                e.stopPropagation()
+                stepSession(1)
+              }}
+              data-pick="pager"
+            >
+              ▶
+            </button>
           </span>
         ) : null}
       </span>
