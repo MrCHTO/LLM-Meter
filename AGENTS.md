@@ -11,7 +11,7 @@ LLM Meter 是 Windows 桌面端的大模型流量计量器：本机起 OpenAI / 
 - `src/renderer/`：React 页面与 `overlay.tsx` 胶囊页、`state/AppState.tsx` 应用状态、`components/models/` 表单、`lib/` 纯函数。
 - `src/shared/`：`types/` 领域类型、`ipc/contract.ts` 通道契约、`limits.ts` 数值边界、`format.ts` 与 `date.ts`。
 - `scripts/check/`：端到端与界面回归脚本；`scripts/make-icons.mjs`：图标生成。
-- `test/`：vitest 用例（`*.test.ts`、`*.test.tsx`）；`resources/`：图标与安装脚本。
+- `test/`：vitest 用例（`*.test.ts`、`*.test.tsx`）；`resources/`：图标与安装脚本；`doc/CHANGELOG.md`：更新日志。
 
 ## 分层架构与依赖方向
 
@@ -21,9 +21,9 @@ LLM Meter 是 Windows 桌面端的大模型流量计量器：本机起 OpenAI / 
 
 - 常用命令：`npm run dev`、`npm run build`、`npm test`、`npm run lint`、`npm run typecheck`、`npm run dist`。
 - 回归脚本一律用临时 `--user-data-dir` 与独立端口（`LLM_TEST_PORT` 可覆盖），不写真实档案；完整命令见 README「安装与启动」。
-- 分支：开发在 `dev`，`main` 为稳定版；开发期不覆盖安装用户正在运行的实例，需用户确认后再 `taskkill` 并静默安装。
-- 提交信息用 Conventional Commits（`feat:` / `fix:` / `refactor:` / `chore:` 等，中文描述），发版与版本同步用 `chore:`。
-- 发版、CHANGELOG 与 README 版本同步按工作区规范 `../.github/instructions/common/版本发布与更新日志维护规范.instructions.md` 执行。
+- 分支：长期分支 `dev → main → release` 同源，功能与修复在 `dev` 或临时分支开发，`main` 与 `release` 只经 PR 接收变更；临时分支命名 `<type>/<中文描述>`。开发期不覆盖安装用户正在运行的实例，需用户确认后再 `taskkill` 并静默安装。
+- 提交信息用 Conventional Commits（`feat：` / `fix：` / `refactor：` / `chore：` 等，全角冒号、中文描述），发版与版本同步用 `chore：`。
+- 发版、CHANGELOG 与 README 版本同步按工作区规范 `../.github/instructions/common/Version.instructions.md` 与 `../.github/instructions/common/Changelog.instructions.md` 执行。
 - 界面对齐与文案以用户点名的截图为准，文案按用户给定原文落地。
 
 ## 项目待办
