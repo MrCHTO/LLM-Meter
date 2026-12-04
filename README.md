@@ -10,7 +10,7 @@
 
 以 MIT 许可证发布，全文见 [LICENSE](LICENSE)。
 
-当前版本 `1.2.6`，历史见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 `1.2.6`，历史见 [doc/CHANGELOG.md](doc/CHANGELOG.md)。
 
 ## 目录结构
 
@@ -20,6 +20,7 @@
 - `src/shared/`：跨进程类型、IPC 契约（`ipc/contract.ts`）、边界表（`limits.ts`）、格式化与日期工具。
 - `scripts/make-icons.mjs`：图标生成；`scripts/check/`：端到端、界面、安装版等回归脚本。
 - `test/`：vitest 用例；`resources/`：图标与安装脚本。
+- `doc/`：更新日志 `CHANGELOG.md`。
 
 ## 环境要求
 
@@ -68,7 +69,7 @@ node scripts/check/cache-probe.mjs <baseUrl> <key> <model> identity
 
 打包走 `electron-builder` 的 NSIS 目标：`npm run dist` 产出 `dist/LLM-Meter-v<version>-win-x64-setup.exe`，全机安装到 `C:\Program Files\llm meter`，卸载时保留 `data`。
 
-- 版本一致性：`package.json` 的 `version` 是唯一来源，`app.getVersion()` 直接读取；发版须同步 `CHANGELOG.md` 顶部条目与 README 里出现的版本号。
+- 版本一致性：`package.json` 的 `version` 是唯一来源，`app.getVersion()` 直接读取；发版须同步 `doc/CHANGELOG.md` 顶部条目与 README 里出现的版本号。
 - 升级前先让用户退出正在运行的实例，再静默安装，避免覆盖运行中的文件。
 - 运行日志写入库表 `app_logs` 并由日志页展示，随明细保留期一起清理；`LLM_METER_DEBUG=1` 时额外把上游头（鉴权头已脱敏）、请求体与 usage 打到控制台，并把请求体写到 `%TEMP%\llmmeter-body.json`。
 - 代理是常驻进程：关掉应用入口就断；上游 300 秒未完成会中断并记 `timeout`；请求体上限 64MB。
