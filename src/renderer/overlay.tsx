@@ -31,11 +31,30 @@ function Marquee(props: { text: string; className: string }): JSX.Element {
       el.classList.toggle('on', over > 2)
       if (over > 2) el.style.setProperty('--dur', `${(line.scrollWidth / 2 / 32).toFixed(1)}s`)
     }
-    fit()
-    const observer = new ResizeObserver(fit)
+    // 切视图展开动画期间容器宽度每帧都在变大，此时内容放不下会误开循环，
+    // 两份文案并排闪一下；动画期间（胶囊带 swapping）不判，等它停稳再看
+    let lastW = -1
+    let settle = 0
+    const measure = (): void => {
+      const animating = el.closest('.capsule')?.classList.contains('swapping') === true
+      const w = el.clientWidth
+      const stable = lastW >= 0 && Math.abs(w - lastW) <= 1
+      lastW = w
+      if (stable && !animating) {
+        fit()
+        return
+      }
+      clearTimeout(settle)
+      settle = window.setTimeout(measure, 120)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
     observer.observe(el)
     observer.observe(line)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      clearTimeout(settle)
+    }
   }, [props.text])
   return (
     <span ref={box} className={`zc-scroll ${props.className}`}>
