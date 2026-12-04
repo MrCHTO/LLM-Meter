@@ -117,10 +117,13 @@ export function TaskLogs(): JSX.Element {
     <>
       <div className="row log-filters">
         <label className="field w-sm">
-          <select value={preset} onChange={(e) => {
+          <select
+            value={preset}
+            onChange={(e) => {
               setPreset(e.target.value as Preset)
               setPage(1)
-            }}>
+            }}
+          >
             <option value="1h">最近 1 小时</option>
             <option value="24h">最近 24 小时</option>
             <option value="7d">最近 7 天</option>
@@ -140,10 +143,13 @@ export function TaskLogs(): JSX.Element {
           </>
         ) : null}
         <label className="field w-sm">
-          <select value={source} onChange={(e) => {
+          <select
+            value={source}
+            onChange={(e) => {
               setSource(e.target.value)
               setPage(1)
-            }}>
+            }}
+          >
             <option value="all">全部</option>
             {sources.map((s) => (
               <option key={s} value={s}>
@@ -179,64 +185,64 @@ export function TaskLogs(): JSX.Element {
         </label>
       </div>
 
-        {loading && !result ? <div className="empty">读取中…</div> : null}
-        {result && result.rows.length === 0 ? <div className="empty">没有符合条件的任务记录</div> : null}
+      {loading && !result ? <div className="empty">读取中…</div> : null}
+      {result && result.rows.length === 0 ? <div className="empty">没有符合条件的任务记录</div> : null}
 
-        {result && result.rows.length > 0 ? (
-          <table className={`tbl tbl-flush tbl-log mt${cols.fixed ? ' col-fixed' : ''}`} {...cols.tableProps}>
-            {cols.colgroup}
-            <thead>
-              <tr>
-                <th>时间{cols.resizer(0)}</th>
-                <th>来源软件{cols.resizer(1)}</th>
-                <th>会话{cols.resizer(2)}</th>
-                <th>事件{cols.resizer(3)}</th>
-                <th>状态{cols.resizer(4)}</th>
-                <th>任务{cols.resizer(5)}</th>
+      {result && result.rows.length > 0 ? (
+        <table className={`tbl tbl-flush tbl-log mt${cols.fixed ? ' col-fixed' : ''}`} {...cols.tableProps}>
+          {cols.colgroup}
+          <thead>
+            <tr>
+              <th>时间{cols.resizer(0)}</th>
+              <th>来源软件{cols.resizer(1)}</th>
+              <th>会话{cols.resizer(2)}</th>
+              <th>事件{cols.resizer(3)}</th>
+              <th>状态{cols.resizer(4)}</th>
+              <th>任务{cols.resizer(5)}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {result.rows.map((row) => (
+              <tr key={row.id}>
+                <td className="mono">
+                  {dayKey(row.ts).slice(5)} {fmtClock(row.ts)}
+                </td>
+                <td>{row.tokenRemark ?? '（凭证已删）'}</td>
+                <td title={row.cwd ?? row.sessionId}>{sessionLabel(row)}</td>
+                <td>{EVENT_LABEL[row.event] ?? row.event}</td>
+                <td>
+                  <span className={`pill ${row.state === 'err' ? 'bad' : row.state === 'done' ? 'ok' : ''}`}>
+                    {STATE_LABEL[row.state] ?? row.state}
+                  </span>
+                </td>
+                <td className="selectable" title={taskSummary(row)}>
+                  {taskSummary(row)}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {result.rows.map((row) => (
-                <tr key={row.id}>
-                  <td className="mono">
-                    {dayKey(row.ts).slice(5)} {fmtClock(row.ts)}
-                  </td>
-                  <td>{row.tokenRemark ?? '（凭证已删）'}</td>
-                  <td title={row.cwd ?? row.sessionId}>{sessionLabel(row)}</td>
-                  <td>{EVENT_LABEL[row.event] ?? row.event}</td>
-                  <td>
-                    <span className={`pill ${row.state === 'err' ? 'bad' : row.state === 'done' ? 'ok' : ''}`}>
-                      {STATE_LABEL[row.state] ?? row.state}
-                    </span>
-                  </td>
-                  <td className="selectable" title={taskSummary(row)}>
-                    {taskSummary(row)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : null}
+            ))}
+          </tbody>
+        </table>
+      ) : null}
 
-        {cols.menu}
+      {cols.menu}
 
-        <div className="row log-pager">
-          <span className="muted">
-            共 {total} 条 · 第 {page} / {pages} 页
-          </span>
-          <div className="row nowrap">
-            <button className="btn sm" disabled={page <= 1 || loading} onClick={() => setPage((p) => Math.max(1, p - 1))}>
-              上一页
-            </button>
-            <button
-              className="btn sm"
-              disabled={page >= pages || loading}
-              onClick={() => setPage((p) => Math.min(pages, p + 1))}
-            >
-              下一页
-            </button>
-          </div>
+      <div className="row log-pager">
+        <span className="muted">
+          共 {total} 条 · 第 {page} / {pages} 页
+        </span>
+        <div className="row nowrap">
+          <button className="btn sm" disabled={page <= 1 || loading} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+            上一页
+          </button>
+          <button
+            className="btn sm"
+            disabled={page >= pages || loading}
+            onClick={() => setPage((p) => Math.min(pages, p + 1))}
+          >
+            下一页
+          </button>
         </div>
+      </div>
     </>
   )
 }

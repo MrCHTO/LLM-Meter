@@ -112,7 +112,8 @@ function normalizeZcode(payload: unknown): zcode.ZcodeIncoming {
   }
 }
 
-function detectFormat(path: string): { format: ApiFormat; rest: string } | null {  for (const format of Object.keys(FORMAT_MOUNT) as ApiFormat[]) {
+function detectFormat(path: string): { format: ApiFormat; rest: string } | null {
+  for (const format of Object.keys(FORMAT_MOUNT) as ApiFormat[]) {
     const mount = FORMAT_MOUNT[format]
     if (path === mount || path.startsWith(`${mount}/`)) {
       return { format, rest: path.slice(mount.length) || '/' }

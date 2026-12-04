@@ -31,9 +31,25 @@ function Ring(props: { todos: ZcodeTodo[]; doneAll: boolean; onPick: () => void 
   return (
     <span className="zc-ring" title="点击切换用量 / 任务视图" data-pick="ring">
       <svg viewBox={`0 0 ${RING_BOX} ${RING_BOX}`} className={doneAll ? 'all-done' : undefined}>
-        <circle className="zc-seg-bg" cx={c} cy={c} r={RING_R} strokeWidth={RING_W} pathLength={100} strokeDasharray={dash(total)} />
+        <circle
+          className="zc-seg-bg"
+          cx={c}
+          cy={c}
+          r={RING_R}
+          strokeWidth={RING_W}
+          pathLength={100}
+          strokeDasharray={dash(total)}
+        />
         {done > 0 ? (
-          <circle className="zc-seg-done" cx={c} cy={c} r={RING_R} strokeWidth={RING_W} pathLength={100} strokeDasharray={dash(done)} />
+          <circle
+            className="zc-seg-done"
+            cx={c}
+            cy={c}
+            r={RING_R}
+            strokeWidth={RING_W}
+            pathLength={100}
+            strokeDasharray={dash(done)}
+          />
         ) : null}
         {done < total ? (
           <circle
@@ -67,7 +83,6 @@ function Capsule(): JSX.Element {
   const syncHoldRef = useRef(0)
 
   useEffect(() => window.api.onPush(setSnapshot), [])
-
 
   // 设置里的视图是准绳；外部（设置页）切换时同步回本地
   useEffect(() => {
@@ -194,8 +209,7 @@ function Capsule(): JSX.Element {
   const taskText = todos.length === 0 ? '暂无任务' : doneAll ? '全部完成' : (currentTodo?.text ?? '暂无任务')
 
   // 供应商、模型、费用全关时只留速率；速率也停了（5 分钟无流量）才收成圆，任务视图不受影响
-  const compact =
-    view === 'usage' && !showProvider && !showModel && !showCost && rateNow === null && rateLast === null
+  const compact = view === 'usage' && !showProvider && !showModel && !showCost && rateNow === null && rateLast === null
 
   /** 收圆 → 圆心换视图 → 展开；宽度动画由 ResizeObserver 带窗口跟 */
   const swapView = async (): Promise<void> => {
@@ -215,10 +229,10 @@ function Capsule(): JSX.Element {
 
     try {
       setSwapping(true)
-      shrink = el.animate(
-        [{ width: `${w0}px` }, { width: `${RING_SIZE}px` }],
-        { duration: 300, easing: 'cubic-bezier(.55, 0, .75, .45)' }
-      )
+      shrink = el.animate([{ width: `${w0}px` }, { width: `${RING_SIZE}px` }], {
+        duration: 300,
+        easing: 'cubic-bezier(.55, 0, .75, .45)'
+      })
       outAnim = oldEl
         ? oldEl.animate(
             [
@@ -240,10 +254,11 @@ function Capsule(): JSX.Element {
       el.style.width = `${RING_SIZE}px`
       void el.offsetWidth
 
-      expand = el.animate(
-        [{ width: `${RING_SIZE}px` }, { width: `${w1}px` }],
-        { duration: 380, easing: 'cubic-bezier(.2, .75, .25, 1)', fill: 'forwards' }
-      )
+      expand = el.animate([{ width: `${RING_SIZE}px` }, { width: `${w1}px` }], {
+        duration: 380,
+        easing: 'cubic-bezier(.2, .75, .25, 1)',
+        fill: 'forwards'
+      })
       inAnim = newEl
         ? newEl.animate(
             [
@@ -301,8 +316,6 @@ function Capsule(): JSX.Element {
         <Ring todos={todos} doneAll={doneAll} onPick={() => void swapView()} />
         <span className={`capsule-dot ${dotClass}`} title={dotTitle} />
       </span>
-
-
 
       <span ref={usageRef} className="zc-view zc-usage">
         {hasTarget ? (

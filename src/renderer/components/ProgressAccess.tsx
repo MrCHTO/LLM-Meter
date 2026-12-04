@@ -135,9 +135,7 @@ export function ProgressAccess(): JSX.Element {
           </tbody>
         </table>
 
-        {config.settings.zcodeTokens.length === 0 ? (
-          <div className="empty">还没有凭证，钩子当前无法上报</div>
-        ) : null}
+        {config.settings.zcodeTokens.length === 0 ? <div className="empty">还没有凭证，钩子当前无法上报</div> : null}
 
         {cols.menu}
 

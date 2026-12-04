@@ -79,8 +79,22 @@ describe('任务历史', () => {
       todos: [],
       tokenId: null
     }
-    repo.recordZcodeEvent(db, { ...base, ts: now, sessionId: 'a', detail: 'npm test', cwd: 'C:/x/alpha', tokenRemark: 'ZCode' })
-    repo.recordZcodeEvent(db, { ...base, ts: now, sessionId: 'b', detail: 'vitest', cwd: 'C:/x/beta', tokenRemark: 'Claude Code' })
+    repo.recordZcodeEvent(db, {
+      ...base,
+      ts: now,
+      sessionId: 'a',
+      detail: 'npm test',
+      cwd: 'C:/x/alpha',
+      tokenRemark: 'ZCode'
+    })
+    repo.recordZcodeEvent(db, {
+      ...base,
+      ts: now,
+      sessionId: 'b',
+      detail: 'vitest',
+      cwd: 'C:/x/beta',
+      tokenRemark: 'Claude Code'
+    })
 
     const byRemark = repo.queryZcodeTasks(db, {
       from: now - DAY,
@@ -91,7 +105,13 @@ describe('任务历史', () => {
     })
     expect(byRemark.rows.map((r) => r.sessionId)).toEqual(['a'])
 
-    const byKeyword = repo.queryZcodeTasks(db, { from: now - DAY, to: now + 1000, keyword: 'beta', page: 1, pageSize: 10 })
+    const byKeyword = repo.queryZcodeTasks(db, {
+      from: now - DAY,
+      to: now + 1000,
+      keyword: 'beta',
+      page: 1,
+      pageSize: 10
+    })
     expect(byKeyword.rows.map((r) => r.sessionId)).toEqual(['b'])
   })
 

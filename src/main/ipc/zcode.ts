@@ -68,7 +68,10 @@ export function register(): void {
     )
   )
 
-  handle('logTaskRemarks', wrap(() => repo.zcodeTokenRemarks(db.get())))
+  handle(
+    'logTaskRemarks',
+    wrap(() => repo.zcodeTokenRemarks(db.get()))
+  )
 
   handle(
     'openHookDir',

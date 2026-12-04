@@ -162,228 +162,228 @@ export function Logs({ initialModelId }: Props): JSX.Element {
           <TaskLogs />
         ) : (
           <>
-        <div className="row log-filters">
-          <label className="field w-sm">
-            <select
-              value={preset}
-              onChange={(e) => {
-                setPreset(e.target.value as Preset)
-                resetPage()
-              }}
-            >
-              <option value="1h">最近 1 小时</option>
-              <option value="24h">最近 24 小时</option>
-              <option value="7d">最近 7 天</option>
-              <option value="custom">自定义</option>
-            </select>
-          </label>
-          {preset === 'custom' ? (
-            <>
-              <label className="field">
-                <span>从</span>
-                <input
-                  type="datetime-local"
-                  value={customFrom}
-                  onChange={(e) => {
-                    setCustomFrom(e.target.value)
-                    resetPage()
-                  }}
-                />
-              </label>
-              <label className="field">
-                <span>到</span>
-                <input
-                  type="datetime-local"
-                  value={customTo}
-                  onChange={(e) => {
-                    setCustomTo(e.target.value)
-                    resetPage()
-                  }}
-                />
-              </label>
-            </>
-          ) : null}
-          {kind === 'request' ? (
-            <>
-              <label className="field">
+            <div className="row log-filters">
+              <label className="field w-sm">
                 <select
-                  value={modelId}
+                  value={preset}
                   onChange={(e) => {
-                    setModelId(e.target.value)
+                    setPreset(e.target.value as Preset)
                     resetPage()
                   }}
                 >
-                  <option value="">全部</option>
-                  {config.models.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.alias}
-                    </option>
+                  <option value="1h">最近 1 小时</option>
+                  <option value="24h">最近 24 小时</option>
+                  <option value="7d">最近 7 天</option>
+                  <option value="custom">自定义</option>
+                </select>
+              </label>
+              {preset === 'custom' ? (
+                <>
+                  <label className="field">
+                    <span>从</span>
+                    <input
+                      type="datetime-local"
+                      value={customFrom}
+                      onChange={(e) => {
+                        setCustomFrom(e.target.value)
+                        resetPage()
+                      }}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>到</span>
+                    <input
+                      type="datetime-local"
+                      value={customTo}
+                      onChange={(e) => {
+                        setCustomTo(e.target.value)
+                        resetPage()
+                      }}
+                    />
+                  </label>
+                </>
+              ) : null}
+              {kind === 'request' ? (
+                <>
+                  <label className="field">
+                    <select
+                      value={modelId}
+                      onChange={(e) => {
+                        setModelId(e.target.value)
+                        resetPage()
+                      }}
+                    >
+                      <option value="">全部</option>
+                      {config.models.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.alias}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field w-sm">
+                    <select
+                      value={source}
+                      onChange={(e) => {
+                        setSource(e.target.value as typeof source)
+                        resetPage()
+                      }}
+                    >
+                      <option value="all">全部</option>
+                      <option value="proxy">代理</option>
+                      <option value="probe">探针</option>
+                    </select>
+                  </label>
+                  <label className="field w-sm">
+                    <select
+                      value={result}
+                      onChange={(e) => {
+                        setResult(e.target.value as typeof result)
+                        resetPage()
+                      }}
+                    >
+                      <option value="all">全部</option>
+                      <option value="ok">成功</option>
+                      <option value="fail">失败</option>
+                    </select>
+                  </label>
+                </>
+              ) : (
+                <label className="field w-sm">
+                  <select
+                    value={level}
+                    onChange={(e) => {
+                      setLevel(e.target.value as typeof level)
+                      resetPage()
+                    }}
+                  >
+                    <option value="all">全部</option>
+                    <option value="info">普通</option>
+                    <option value="warn">警告</option>
+                    <option value="error">错误</option>
+                  </select>
+                </label>
+              )}
+              <label className="field grow">
+                <div className="row nowrap">
+                  <input
+                    type="text"
+                    className="grow"
+                    value={keyword}
+                    placeholder={kind === 'request' ? '别名、上游模型、供应商、备注' : '范围或内容'}
+                    onChange={(e) => setKeyword(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter') return
+                      setApplied(keyword)
+                      resetPage()
+                    }}
+                  />
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      setApplied(keyword)
+                      resetPage()
+                    }}
+                  >
+                    查询
+                  </button>
+                </div>
+              </label>
+            </div>
+
+            {!data ? (
+              <div className="empty">读取中…</div>
+            ) : data.rows.length === 0 ? (
+              <div className="empty">没有符合条件的日志</div>
+            ) : kind === 'request' ? (
+              <table
+                className={`tbl tbl-flush tbl-log tbl-request${requestCols.fixed ? ' col-fixed' : ''}`}
+                {...requestCols.tableProps}
+              >
+                {requestCols.colgroup}
+                <thead>
+                  <tr>
+                    <th>时间{requestCols.resizer(0)}</th>
+                    <th>模型{requestCols.resizer(1)}</th>
+                    <th>供应商{requestCols.resizer(2)}</th>
+                    <th>来源{requestCols.resizer(3)}</th>
+                    <th>状态{requestCols.resizer(4)}</th>
+                    <th>未缓存输入{requestCols.resizer(5)}</th>
+                    <th>缓存读取{requestCols.resizer(6)}</th>
+                    <th>缓存输入{requestCols.resizer(7)}</th>
+                    <th>输出{requestCols.resizer(8)}</th>
+                    <th>TTFT{requestCols.resizer(9)}</th>
+                    <th>tok/s{requestCols.resizer(10)}</th>
+                    <th>成本{requestCols.resizer(11)}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(data.rows as RequestLog[]).map((row) => (
+                    <tr key={row.id}>
+                      <td className="mono">{fmtClock(row.ts)}</td>
+                      <td title={row.upstreamModel}>{row.alias}</td>
+                      <td>{row.providerName}</td>
+                      <td>{row.source === 'probe' ? '探针' : '代理'}</td>
+                      <td>
+                        {row.ok ? (
+                          <span className="pill ok">ok</span>
+                        ) : (
+                          <span className="pill bad">{row.status || 'err'}</span>
+                        )}
+                      </td>
+                      <td className="mono">{fmtTokens(row.uncachedInputTokens)}</td>
+                      <td className="mono">{row.cacheReadReported ? fmtTokens(row.cacheReadTokens) : '—'}</td>
+                      <td className="mono">{row.cacheInputReported ? fmtTokens(row.cacheInputTokens) : '—'}</td>
+                      <td className="mono">{fmtTokens(row.outputTokens)}</td>
+                      <td className="mono">{fmtMs(row.ttftMs)}</td>
+                      <td className="mono">{tpsOf(row)}</td>
+                      <td className="mono">{fmtMoney(row.cost, row.currency)}</td>
+                    </tr>
                   ))}
-                </select>
-              </label>
-              <label className="field w-sm">
-                <select
-                  value={source}
-                  onChange={(e) => {
-                    setSource(e.target.value as typeof source)
-                    resetPage()
-                  }}
-                >
-                  <option value="all">全部</option>
-                  <option value="proxy">代理</option>
-                  <option value="probe">探针</option>
-                </select>
-              </label>
-              <label className="field w-sm">
-                <select
-                  value={result}
-                  onChange={(e) => {
-                    setResult(e.target.value as typeof result)
-                    resetPage()
-                  }}
-                >
-                  <option value="all">全部</option>
-                  <option value="ok">成功</option>
-                  <option value="fail">失败</option>
-                </select>
-              </label>
-            </>
-          ) : (
-            <label className="field w-sm">
-              <select
-                value={level}
-                onChange={(e) => {
-                  setLevel(e.target.value as typeof level)
-                  resetPage()
-                }}
-              >
-                <option value="all">全部</option>
-                <option value="info">普通</option>
-                <option value="warn">警告</option>
-                <option value="error">错误</option>
-              </select>
-            </label>
-          )}
-          <label className="field grow">
-            <div className="row nowrap">
-              <input
-                type="text"
-                className="grow"
-                value={keyword}
-                placeholder={kind === 'request' ? '别名、上游模型、供应商、备注' : '范围或内容'}
-                onChange={(e) => setKeyword(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Enter') return
-                  setApplied(keyword)
-                  resetPage()
-                }}
-              />
-              <button
-                className="btn"
-                onClick={() => {
-                  setApplied(keyword)
-                  resetPage()
-                }}
-              >
-                查询
+                </tbody>
+              </table>
+            ) : (
+              <table className={`tbl tbl-flush tbl-log${appCols.fixed ? ' col-fixed' : ''}`} {...appCols.tableProps}>
+                {appCols.colgroup}
+                <thead>
+                  <tr>
+                    <th>时间{appCols.resizer(0)}</th>
+                    <th>级别{appCols.resizer(1)}</th>
+                    <th>范围{appCols.resizer(2)}</th>
+                    <th>内容{appCols.resizer(3)}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(data.rows as AppLog[]).map((row) => (
+                    <tr key={row.id}>
+                      <td className="mono">{fmtClock(row.ts)}</td>
+                      <td>
+                        <span className={`pill${row.level === 'error' ? ' bad' : row.level === 'warn' ? ' warn' : ''}`}>
+                          {row.level === 'error' ? '错误' : row.level === 'warn' ? '警告' : '普通'}
+                        </span>
+                      </td>
+                      <td>{row.scope}</td>
+                      <td className="log-note selectable">{row.message}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
+            {requestCols.menu}
+            {appCols.menu}
+
+            <div className="row log-pager">
+              <span className="muted">
+                共 {data?.total ?? 0} 条 · 第 {page} / {pages} 页
+              </span>
+              <button className="btn sm" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)}>
+                上一页
+              </button>
+              <button className="btn sm" disabled={page >= pages || loading} onClick={() => setPage(page + 1)}>
+                下一页
               </button>
             </div>
-          </label>
-        </div>
-
-        {!data ? (
-          <div className="empty">读取中…</div>
-        ) : data.rows.length === 0 ? (
-          <div className="empty">没有符合条件的日志</div>
-        ) : kind === 'request' ? (
-          <table
-            className={`tbl tbl-flush tbl-log tbl-request${requestCols.fixed ? ' col-fixed' : ''}`}
-            {...requestCols.tableProps}
-          >
-            {requestCols.colgroup}
-            <thead>
-              <tr>
-                <th>时间{requestCols.resizer(0)}</th>
-                <th>模型{requestCols.resizer(1)}</th>
-                <th>供应商{requestCols.resizer(2)}</th>
-                <th>来源{requestCols.resizer(3)}</th>
-                <th>状态{requestCols.resizer(4)}</th>
-                <th>未缓存输入{requestCols.resizer(5)}</th>
-                <th>缓存读取{requestCols.resizer(6)}</th>
-                <th>缓存输入{requestCols.resizer(7)}</th>
-                <th>输出{requestCols.resizer(8)}</th>
-                <th>TTFT{requestCols.resizer(9)}</th>
-                <th>tok/s{requestCols.resizer(10)}</th>
-                <th>成本{requestCols.resizer(11)}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(data.rows as RequestLog[]).map((row) => (
-                <tr key={row.id}>
-                  <td className="mono">{fmtClock(row.ts)}</td>
-                  <td title={row.upstreamModel}>{row.alias}</td>
-                  <td>{row.providerName}</td>
-                  <td>{row.source === 'probe' ? '探针' : '代理'}</td>
-                  <td>
-                    {row.ok ? (
-                      <span className="pill ok">ok</span>
-                    ) : (
-                      <span className="pill bad">{row.status || 'err'}</span>
-                    )}
-                  </td>
-                  <td className="mono">{fmtTokens(row.uncachedInputTokens)}</td>
-                  <td className="mono">{row.cacheReadReported ? fmtTokens(row.cacheReadTokens) : '—'}</td>
-                  <td className="mono">{row.cacheInputReported ? fmtTokens(row.cacheInputTokens) : '—'}</td>
-                  <td className="mono">{fmtTokens(row.outputTokens)}</td>
-                  <td className="mono">{fmtMs(row.ttftMs)}</td>
-                  <td className="mono">{tpsOf(row)}</td>
-                  <td className="mono">{fmtMoney(row.cost, row.currency)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <table className={`tbl tbl-flush tbl-log${appCols.fixed ? ' col-fixed' : ''}`} {...appCols.tableProps}>
-            {appCols.colgroup}
-            <thead>
-              <tr>
-                <th>时间{appCols.resizer(0)}</th>
-                <th>级别{appCols.resizer(1)}</th>
-                <th>范围{appCols.resizer(2)}</th>
-                <th>内容{appCols.resizer(3)}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(data.rows as AppLog[]).map((row) => (
-                <tr key={row.id}>
-                  <td className="mono">{fmtClock(row.ts)}</td>
-                  <td>
-                    <span className={`pill${row.level === 'error' ? ' bad' : row.level === 'warn' ? ' warn' : ''}`}>
-                      {row.level === 'error' ? '错误' : row.level === 'warn' ? '警告' : '普通'}
-                    </span>
-                  </td>
-                  <td>{row.scope}</td>
-                  <td className="log-note selectable">{row.message}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-
-        {requestCols.menu}
-        {appCols.menu}
-
-        <div className="row log-pager">
-          <span className="muted">
-            共 {data?.total ?? 0} 条 · 第 {page} / {pages} 页
-          </span>
-          <button className="btn sm" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)}>
-            上一页
-          </button>
-          <button className="btn sm" disabled={page >= pages || loading} onClick={() => setPage(page + 1)}>
-            下一页
-          </button>
-        </div>
           </>
         )}
       </div>

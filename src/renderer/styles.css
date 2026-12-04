@@ -1806,7 +1806,9 @@ tr.bad-flash.open > td {
 .zc-ring svg circle {
   fill: none;
   stroke-linecap: butt;
-  transition: stroke-dasharray 0.3s, stroke-dashoffset 0.3s;
+  transition:
+    stroke-dasharray 0.3s,
+    stroke-dashoffset 0.3s;
 }
 
 .zc-seg-bg {

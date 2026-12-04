@@ -77,12 +77,27 @@ describe('ZCode 活动状态机', () => {
     zcode.apply({ event: 'PreToolUse', sessionId: S, tool: 'TodoWrite', todos: [{ content: 'a', status: 'pending' }] })
     zcode.apply({ event: 'SessionStart', sessionId: 'other', source: 'startup' })
     expect(zcode.snapshot().active?.todos).toEqual([])
-    expect(zcode.snapshot().sessions.map((x) => x.sessionId).sort()).toEqual([S, 'other'].sort())
+    expect(
+      zcode
+        .snapshot()
+        .sessions.map((x) => x.sessionId)
+        .sort()
+    ).toEqual([S, 'other'].sort())
   })
 
   it('两个会话的清单互不覆盖', () => {
-    zcode.apply({ event: 'PreToolUse', sessionId: 'a', tool: 'TodoWrite', todos: [{ content: 'A 项', status: 'in_progress' }] })
-    zcode.apply({ event: 'PreToolUse', sessionId: 'b', tool: 'TodoWrite', todos: [{ content: 'B 项', status: 'in_progress' }] })
+    zcode.apply({
+      event: 'PreToolUse',
+      sessionId: 'a',
+      tool: 'TodoWrite',
+      todos: [{ content: 'A 项', status: 'in_progress' }]
+    })
+    zcode.apply({
+      event: 'PreToolUse',
+      sessionId: 'b',
+      tool: 'TodoWrite',
+      todos: [{ content: 'B 项', status: 'in_progress' }]
+    })
     // 最近事件是 b，active 跟 b；a 的清单不被清掉
     expect(zcode.snapshot().active?.todos[0]?.text).toBe('B 项')
     zcode.apply({ event: 'PreToolUse', sessionId: 'a', tool: 'Bash', detail: 'ls' })

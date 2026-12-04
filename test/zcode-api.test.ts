@@ -120,7 +120,10 @@ describe('ZCode 活动接口', () => {
   })
 
   it('第二种凭证归到自己的备注', async () => {
-    const res = await post({ event: 'PreToolUse', session_id: 'snake', tool_name: 'Bash', detail: 'echo 1' }, ZC_TOKEN_2)
+    const res = await post(
+      { event: 'PreToolUse', session_id: 'snake', tool_name: 'Bash', detail: 'echo 1' },
+      ZC_TOKEN_2
+    )
     expect(res.status).toBe(204)
     const row = db
       .get()
