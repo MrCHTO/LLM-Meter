@@ -33,7 +33,6 @@ const DEFAULT_SETTINGS: Settings = {
     showModel: true,
     showCost: true,
     showZcode: true,
-    taskView: false,
     taskMaxWidth: LIMITS.overlayTaskMaxWidth.fallback,
     followSessionId: null
   },
@@ -171,7 +170,6 @@ function normalize(raw: unknown): ConfigFile {
       showModel: ov.showModel !== false,
       showCost: ov.showCost !== false,
       showZcode: ov.showZcode !== false,
-      taskView: ov.taskView === true,
       taskMaxWidth: clampInt('overlayTaskMaxWidth', num(ov.taskMaxWidth, LIMITS.overlayTaskMaxWidth.fallback)),
       followSessionId: typeof ov.followSessionId === 'string' && ov.followSessionId ? ov.followSessionId : null
     },

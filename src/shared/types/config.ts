@@ -95,9 +95,7 @@ export interface OverlayState {
   showCost: boolean
   /** 环上显示 ZCode 任务进度；关掉后环退化成描边 */
   showZcode: boolean
-  /** 记住的视图：任务视图 true / 用量视图 false */
-  taskView: boolean
-  /** 任务视图的内容最大宽度 */
+  /** 悬浮窗长度上限，按所在显示器可用宽度再封顶 */
   taskMaxWidth: number
   /** 固定跟随的 ZCode 会话；null 表示跟随最近事件 */
   followSessionId: string | null

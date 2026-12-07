@@ -1,7 +1,8 @@
 import type { Settings } from '../../shared/types'
 import type { SettingsPatch } from '../../shared/ipc/contract'
+import { screen } from 'electron'
 import * as cfg from '../store/config'
-import { clampInt, clampRate } from '../../shared/limits'
+import { LIMITS, clampInt, clampRate } from '../../shared/limits'
 
 /**
  * 设置写入的唯一入口。
@@ -22,6 +23,13 @@ const listeners = new Set<(change: SettingsChange) => void>()
 export function onChange(fn: (change: SettingsChange) => void): () => void {
   listeners.add(fn)
   return () => listeners.delete(fn)
+}
+
+/** 悬浮窗所在显示器的可用宽度，作为长度上限 */
+function overlayMaxWidth(): number {
+  const ov = cfg.get().settings.overlay
+  const point = ov.x !== null && ov.y !== null ? { x: ov.x, y: ov.y } : { x: 0, y: 0 }
+  return Math.max(LIMITS.overlayTaskMaxWidth.min, screen.getDisplayNearestPoint(point).workAreaSize.width)
 }
 
 /** 把 patch 写进设置。数值项按 shared/limits 钳制，布尔项照搬 */
@@ -55,9 +63,12 @@ export function applyPatch(settings: Settings, patch: SettingsPatch): void {
   if (patch.overlayShowModel !== undefined) settings.overlay.showModel = patch.overlayShowModel
   if (patch.overlayShowCost !== undefined) settings.overlay.showCost = patch.overlayShowCost
   if (patch.overlayShowZcode !== undefined) settings.overlay.showZcode = patch.overlayShowZcode
-  if (patch.overlayTaskView !== undefined) settings.overlay.taskView = patch.overlayTaskView
   if (patch.overlayTaskMaxWidth !== undefined) {
-    settings.overlay.taskMaxWidth = clampInt('overlayTaskMaxWidth', patch.overlayTaskMaxWidth)
+    const limit = overlayMaxWidth()
+    settings.overlay.taskMaxWidth = Math.min(
+      Math.max(Math.round(patch.overlayTaskMaxWidth), LIMITS.overlayTaskMaxWidth.min),
+      limit
+    )
   }
   if (patch.overlayFollowSessionId !== undefined)
     settings.overlay.followSessionId = patch.overlayFollowSessionId || null

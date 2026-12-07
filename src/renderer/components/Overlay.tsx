@@ -109,7 +109,11 @@ export function OverlayView(): JSX.Element {
   }
 
   const applyTaskMax = async (): Promise<void> => {
-    const value = clampInt('overlayTaskMaxWidth', Number(taskMax) || LIMITS.overlayTaskMaxWidth.fallback)
+    const limit = Math.min(LIMITS.overlayTaskMaxWidth.max, Math.round(screen.availWidth))
+    const value = Math.min(
+      Math.max(Number(taskMax) || LIMITS.overlayTaskMaxWidth.fallback, LIMITS.overlayTaskMaxWidth.min),
+      limit
+    )
     setTaskMax(String(value))
     await patch({ overlayTaskMaxWidth: value })
   }
@@ -206,25 +210,9 @@ export function OverlayView(): JSX.Element {
           />
         </div>
         <div className="setting-row">
-          <span>当前视图</span>
-          <div className="row nowrap">
-            <button
-              className={`btn sm${config.settings.overlay.taskView ? '' : ' on'}`}
-              onClick={() => void patch({ overlayTaskView: false })}
-            >
-              用量
-            </button>
-            <button
-              className={`btn sm${config.settings.overlay.taskView ? ' on' : ''}`}
-              onClick={() => void patch({ overlayTaskView: true })}
-            >
-              任务
-            </button>
-          </div>
-        </div>
-        <div className="setting-row">
           <span>
-            任务视图最大长度（{LIMITS.overlayTaskMaxWidth.min}–{LIMITS.overlayTaskMaxWidth.max}）
+            长度上限（{LIMITS.overlayTaskMaxWidth.min}–
+            {Math.min(LIMITS.overlayTaskMaxWidth.max, Math.round(screen.availWidth))}）
           </span>
           <div className="row nowrap">
             <input
@@ -232,7 +220,7 @@ export function OverlayView(): JSX.Element {
               data-field="taskMax"
               type="number"
               min={LIMITS.overlayTaskMaxWidth.min}
-              max={LIMITS.overlayTaskMaxWidth.max}
+              max={Math.min(LIMITS.overlayTaskMaxWidth.max, Math.round(screen.availWidth))}
               value={taskMax}
               onChange={(e) => setTaskMax(e.target.value)}
               onKeyUp={(e) => {

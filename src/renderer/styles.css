@@ -1932,49 +1932,28 @@ tr.bad-flash.open > td {
   background: #aab4c0;
 }
 
-.zc-view {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  white-space: nowrap;
-}
-
-.zc-task {
-  display: none;
-}
-
-.capsule.zc.taskview .zc-usage {
-  display: none;
-}
-
-/* 用量视图无可显示字段时收成圆：宽度等于高度，右侧留白归零 */
+/* 三项显示全关、无流量且没有任务动作时收成圆：宽度等于高度 */
 .capsule.zc.compact {
   /* 宽度等于高度才是圆；环绝对定位，圆心不随形态变化 */
   width: 32px;
   padding: 0;
 }
 
-.capsule.zc.compact .zc-usage {
-  display: none;
-}
-
-.capsule.zc.taskview .zc-task {
-  display: flex;
-}
-
-/* 任务与动作是两个独立窗口：各自超限才循环，短的一段居中 */
+/* 任务与动作是两个独立窗口：任务优先完整、动作只拿剩余，各自超限才循环 */
 .zc-scroll {
   flex: 0 1 auto;
   min-width: 0;
 }
 
-.zc-task-scroll {
-  max-width: 235px;
+/* 与 .zc-scroll:not(.on) 同特异性、后写取胜；动作承受几乎所有收缩 */
+.zc-scroll.zc-task-scroll {
+  min-width: 80px;
 }
 
-.zc-action-scroll {
-  max-width: 170px;
+.zc-scroll.zc-action-scroll {
+  flex: 0 1000 auto;
+  min-width: 56px;
+  max-width: 40%;
 }
 
 .zc-scroll:not(.on) {
@@ -2036,14 +2015,6 @@ tr.bad-flash.open > td {
 
 .capsule.zc.theme-light .zc-action-scroll .zc-scroll-text {
   color: #7a8695;
-}
-
-.zc-task.empty .zc-scroll-text {
-  color: rgba(255, 255, 255, 0.42);
-}
-
-.capsule.zc.theme-light .zc-task.empty .zc-scroll-text {
-  color: #93a0ae;
 }
 
 .zc-action-sep {

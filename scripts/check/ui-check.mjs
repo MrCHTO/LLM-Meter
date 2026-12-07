@@ -1106,23 +1106,24 @@ try {
     )) === '92'
   )
   check(
-    '任务视图上限是数字输入且默认 500',
+    '长度上限是数字输入且默认 640',
     (await s.eval(
-      "(() => { const f = [...document.querySelectorAll('.setting-row')].find((n) => n.innerText.includes('任务视图最大长度')); const i = f?.querySelector('input[type=number]'); return i ? i.value : '' })()"
-    )) === '500'
+      "(() => { const f = [...document.querySelectorAll('.setting-row')].find((n) => n.innerText.includes('长度上限')); const i = f?.querySelector('input[type=number]'); return i ? i.value : '' })()"
+    )) === '640'
   )
   check(
-    '任务视图上限越界钳到 800',
+    '长度上限越界钳到显示器宽',
     await s.eval(`(async () => {
-      const f = [...document.querySelectorAll('.setting-row')].find((n) => n.innerText.includes('任务视图最大长度'))
+      const f = [...document.querySelectorAll('.setting-row')].find((n) => n.innerText.includes('长度上限'))
       const i = f.querySelector('input[type=number]')
+      const cap = i.max
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
-      setter.call(i, '999')
+      setter.call(i, '9999')
       i.dispatchEvent(new Event('input', { bubbles: true }))
       f.querySelector('button').click()
       await new Promise((r) => setTimeout(r, 500))
-      return i.value
-    })()`, true) === '800'
+      return i.value === cap
+    })()`, true)
   )
   check(
     '透明度越界被钳到 100',
@@ -1711,7 +1712,7 @@ try {
     relayUp ? '' : '跳过：测试中继不可达'
   )
 
-  // 任务视图：动作独立成段、无完成计数、多会话横向切换、宽度上限
+  // 任务与动作并入速率视图：动作独立成段、无完成计数、多会话横向切换、宽度上限
   const postHook = async (body) => {
     await fetch(`http://127.0.0.1:${PORT}/api/zcode/activity`, {
       method: 'POST',
@@ -1721,10 +1722,9 @@ try {
   }
   await postHook({ event: 'SessionStart', sessionId: 'zs1', cwd: 'C:/work/LLM Meter' })
   await postHook({ event: 'PreToolUse', sessionId: 'zs1', tool: 'Edit', detail: 'a.ts' })
-  await o.eval("(async () => await window.api.updateSettings({ overlayTaskView: true }))()", true)
   await sleep(900)
-  check('任务视图出现动作段', (await o.eval("!!document.querySelector('.zc-task .zc-action-scroll')")) === true)
-  check('任务视图不再有完成计数', (await o.eval("!document.querySelector('.zc-task-count')")) === true)
+  check('动作段与速率同排出现', (await o.eval("!!document.querySelector('.zc-action-scroll')")) === true)
+  check('不再有完成计数', (await o.eval("!document.querySelector('.zc-task-count')")) === true)
   check(
     '动作带工具名与参数',
     (await o.eval("document.querySelector('.zc-action-scroll')?.innerText ?? ''")).includes('编辑 a.ts')
@@ -1734,7 +1734,7 @@ try {
     true
   )
   check(
-    '任务视图按配置限制宽度',
+    '胶囊宽度按配置限制',
     (await o.eval("parseFloat(getComputedStyle(document.querySelector('.capsule')).maxWidth)")) === cfgTaskMax,
     `config=${cfgTaskMax}`
   )

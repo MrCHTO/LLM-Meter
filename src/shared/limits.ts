@@ -16,8 +16,8 @@ export const LIMITS = {
   rollupRetentionDays: { min: 1, max: 3650, fallback: 365 },
   overlayOpacity: { min: 10, max: 100, fallback: 100 },
   overlayWidth: { min: 240, max: 720, fallback: 320 },
-  /** 任务视图内容最大宽度 */
-  overlayTaskMaxWidth: { min: 200, max: 800, fallback: 500 },
+  /** 悬浮窗长度上限；实际还受悬浮窗所在显示器可用宽度约束 */
+  overlayTaskMaxWidth: { min: 320, max: 1920, fallback: 640 },
   /** 进行中效果的速度，百分比；100 为基准速度 */
   overlaySpeed: { min: 20, max: 300, fallback: 100 },
   autoProbeIntervalSec: { min: 60, max: 3600, fallback: 300 }
